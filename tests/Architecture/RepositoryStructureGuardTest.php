@@ -198,7 +198,15 @@ final class RepositoryStructureGuardTest extends TestCase
         $link = $this->fixtureRoot
             .'/app/Modules/Administracion/Domain/Models/Linked';
 
-        if (! symlink($target, $link)) {
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $enlaceCreado = symlink($target, $link);
+        } finally {
+            restore_error_handler();
+        }
+
+        if (! $enlaceCreado) {
             $this->markTestSkipped(
                 'No fue posible crear el enlace simbólico.'
             );

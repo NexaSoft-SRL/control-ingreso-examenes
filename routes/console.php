@@ -180,9 +180,14 @@ Artisan::command('examenes:recordatorios', function (EnviarRecordatoriosDeExamen
     $this->info(sprintf('%d recordatorio(s) de examen enviados.', $cantidad));
 })->purpose('Envia recordatorios por correo de examenes del dia siguiente');
 
+$zonaHorariaConfigurada = config('umss.zona_horaria');
+$zonaHoraria = is_string($zonaHorariaConfigurada) && $zonaHorariaConfigurada !== ''
+    ? $zonaHorariaConfigurada
+    : 'America/La_Paz';
+
 Schedule::command('examenes:recordatorios')
     ->dailyAt('08:00')
-    ->timezone(config('umss.zona_horaria', 'America/La_Paz'))
+    ->timezone($zonaHoraria)
     ->withoutOverlapping();
 
 Artisan::command('reportes:alertas-cierre', function (ProcesarAlertasDeExamen $procesar) {

@@ -13,7 +13,7 @@
         "format:check": "prettier --check resources/js resources/css vitest.config.js",
         "quality": "npm run lint && npm run format:check && npm run test:run && npm run build",
         "test": "vitest",
-        "test:run": "vitest run"
+        "test:run": "vitest run --maxWorkers=1 --no-file-parallelism"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.5",

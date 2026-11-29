@@ -326,7 +326,13 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
             ->orderBy('examen.id')
             ->pluck('examen.id');
 
-        return array_map(fn (mixed $id): int => $this->entero($id), $ids->all());
+        $resultado = [];
+
+        foreach ($ids as $id) {
+            $resultado[] = $this->entero($id);
+        }
+
+        return $resultado;
     }
 
     public function destinatariosParaRecordatorio(int $examenId): array

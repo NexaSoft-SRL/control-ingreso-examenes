@@ -33,11 +33,16 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
 
     public function tamanoDeLote(): ?int
     {
-        return config('queue.default') === 'sync' ? self::LOTE_SINCRONICO : null;
+        return config('queue.default') === 'sync'
+            ? self::LOTE_SINCRONICO
+            : null;
     }
 
-    public function encolar(int $examenId, array $credenciales, ?int $usuarioId): int
-    {
+    public function encolar(
+        int $examenId,
+        array $credenciales,
+        ?int $usuarioId
+    ): int {
         return $this->despachar(
             $examenId,
             $credenciales,
@@ -46,12 +51,19 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
             'qr.enviar',
             'codigos_qr',
             '%d código(s) QR enviado(s) por correo para el examen %d.',
-            static fn (CredencialData $credencial, int $envioId): Mailable => new CodigoQrMail($credencial, $envioId),
+            static fn (
+                CredencialData $credencial,
+                int $envioId
+            ): Mailable => new CodigoQrMail($credencial, $envioId),
         );
     }
 
-    public function avisar(int $examenId, array $destinatarios, AvisoData $aviso, ?int $usuarioId): int
-    {
+    public function avisar(
+        int $examenId,
+        array $destinatarios,
+        AvisoData $aviso,
+        ?int $usuarioId
+    ): int {
         return $this->despachar(
             $examenId,
             $destinatarios,
@@ -60,12 +72,21 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
             'aviso.enviar',
             'examenes',
             '%d aviso(s) enviado(s) por correo para el examen %d.',
-            static fn (CredencialData $credencial, int $envioId): Mailable => new AvisoExamenMail($credencial, $aviso, $envioId),
+            static fn (
+                CredencialData $credencial,
+                int $envioId
+            ): Mailable => new AvisoExamenMail(
+                $credencial,
+                $aviso,
+                $envioId
+            ),
         );
     }
 
-    public function recordar(int $examenId, array $destinatarios): int
-    {
+    public function recordar(
+        int $examenId,
+        array $destinatarios
+    ): int {
         return $this->despachar(
             $examenId,
             $destinatarios,
@@ -74,7 +95,13 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
             'examen.recordatorio.enviar',
             'examenes',
             '%d recordatorio(s) enviado(s) para el examen %d.',
-            static fn (CredencialData $credencial, int $envioId): Mailable => new RecordatorioExamenMail($credencial, $envioId),
+            static fn (
+                CredencialData $credencial,
+                int $envioId
+            ): Mailable => new RecordatorioExamenMail(
+                $credencial,
+                $envioId
+            ),
         );
     }
 
@@ -93,12 +120,21 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
         callable $correoDe,
     ): int {
         /** @var list<array{envio: int, destinatario: string, credencial: CredencialData}> $envios */
-        $envios = DB::transaction(function () use ($examenId, $credenciales, $usuarioId, $tipo, $operacion, $tabla, $descripcion): array {
+        $envios = DB::transaction(function () use (
+            $examenId,
+            $credenciales,
+            $usuarioId,
+            $tipo,
+            $operacion,
+            $tabla,
+            $descripcion
+        ): array {
             $ahora = now();
             $envios = [];
 
             foreach ($credenciales as $credencial) {
-                $destinatario = $credencial->correo ?? $this->correoInstitucional($credencial->codigo);
+                $destinatario = $credencial->correo
+                    ?? $this->correoInstitucional($credencial->codigo);
 
                 $envios[] = [
                     'envio' => DB::table('envios_correo')->insertGetId([
@@ -121,22 +157,34 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
                 $operacion,
                 $tabla,
                 $examenId,
-                sprintf($descripcion, count($envios), $examenId),
+                sprintf(
+                    $descripcion,
+                    count($envios),
+                    $examenId
+                ),
             );
 
             return $envios;
         }, 3);
 
-        // Fuera de la transaccion: las filas de envio quedan aunque un
-        // correo falle. Con la cola sincronica el envio ocurre aqui mismo
-        // y su fallo no debe tumbar la peticion; el propio correo ya dejo
+        // Fuera de la transacción: las filas de envío quedan aunque un
+        // correo falle. Con la cola sincrónica el envío ocurre aquí mismo
+        // y su fallo no debe tumbar la petición; el propio correo ya dejó
         // su fila como fallida.
         foreach ($envios as $envio) {
             try {
                 Mail::to($envio['destinatario'])
-                    ->queue($correoDe($envio['credencial'], $envio['envio']));
+                    ->queue(
+                        $correoDe(
+                            $envio['credencial'],
+                            $envio['envio']
+                        )
+                    );
             } catch (Throwable $error) {
-                CodigoQrMail::marcarFallido($envio['envio'], $error->getMessage());
+                CodigoQrMail::marcarFallido(
+                    $envio['envio'],
+                    $error->getMessage()
+                );
             }
         }
 
