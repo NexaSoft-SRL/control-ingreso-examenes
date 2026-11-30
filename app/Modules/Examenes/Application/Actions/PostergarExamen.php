@@ -6,9 +6,11 @@ namespace App\Modules\Examenes\Application\Actions;
 
 use App\Modules\Examenes\Application\Contracts\AlcanceExamenGateway;
 use App\Modules\Examenes\Application\Contracts\ExamenGateway;
+use App\Modules\Examenes\Application\DTOs\CambioDeExamenData;
 use App\Modules\Examenes\Domain\Exceptions\DatoInvalidoException;
 use App\Modules\Examenes\Domain\Exceptions\ExamenAjenoException;
 use App\Modules\Examenes\Domain\Exceptions\ExamenConIngresosException;
+use Illuminate\Contracts\Events\Dispatcher;
 
 /**
  * Un docente del examen lo posterga: no se tomo. Solo si nadie ingreso; con
@@ -20,6 +22,7 @@ final readonly class PostergarExamen
     public function __construct(
         private ExamenGateway $examenes,
         private AlcanceExamenGateway $alcance,
+        private Dispatcher $eventos,
     ) {}
 
     /**
@@ -52,6 +55,8 @@ final readonly class PostergarExamen
         if (! $this->examenes->postergar($examenId, $usuarioId, $motivo)) {
             throw new DatoInvalidoException('motivo', 'El examen ya está postergado.');
         }
+
+        $this->eventos->dispatch(new CambioDeExamenData($examenId, CambioDeExamenData::POSTERGADO, $motivo));
 
         return true;
     }

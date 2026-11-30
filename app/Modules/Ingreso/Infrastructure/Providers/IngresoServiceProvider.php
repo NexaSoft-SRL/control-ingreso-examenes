@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Ingreso\Infrastructure\Providers;
 
 use App\Modules\Estudiantes\Application\Contracts\CodigosQrDelEstudiante;
+use App\Modules\Examenes\Application\DTOs\CambioDeExamenData;
+use App\Modules\Ingreso\Application\Actions\AvisarCambioDeExamen;
 use App\Modules\Ingreso\Application\Contracts\AccesoAulaGateway;
 use App\Modules\Ingreso\Application\Contracts\AlmacenVideos;
 use App\Modules\Ingreso\Application\Contracts\AnulacionIngresoGateway;
@@ -34,6 +36,7 @@ use App\Modules\Ingreso\Infrastructure\Persistence\EloquentSinConexionGateway;
 use App\Modules\Ingreso\Infrastructure\Persistence\TransaccionDeBaseDeDatos;
 use App\Modules\Ingreso\Infrastructure\QR\CodigosQrDelEstudianteEmitidos;
 use App\Modules\Ingreso\Infrastructure\QR\GeneradorImagenQrEndroid;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -58,5 +61,10 @@ final class IngresoServiceProvider extends ServiceProvider
         $this->app->bind(AnulacionIngresoGateway::class, EloquentAnulacionIngresoGateway::class);
         $this->app->bind(PuertaGateway::class, EloquentPuertaGateway::class);
         $this->app->bind(Transaccion::class, TransaccionDeBaseDeDatos::class);
+    }
+
+    public function boot(): void
+    {
+        Event::listen(CambioDeExamenData::class, [AvisarCambioDeExamen::class, 'execute']);
     }
 }

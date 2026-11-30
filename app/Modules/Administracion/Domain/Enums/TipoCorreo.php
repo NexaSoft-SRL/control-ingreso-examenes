@@ -14,6 +14,7 @@ enum TipoCorreo: string
     case CodigoQr = 'CODIGO_QR';
     case Aviso = 'AVISO';
     case RecordatorioExamen = 'RECORDATORIO_EXAMEN';
+    case CambioExamen = 'CAMBIO_EXAMEN';
 
     /**
      * @return list<string>
@@ -34,6 +35,7 @@ enum TipoCorreo: string
             self::CodigoQr => 'Código QR',
             self::Aviso => 'Aviso de examen',
             self::RecordatorioExamen => 'Recordatorio de examen',
+            self::CambioExamen => 'Cambio de examen',
         };
     }
 }

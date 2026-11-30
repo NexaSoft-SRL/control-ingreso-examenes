@@ -9,9 +9,11 @@ use App\Modules\Academico\Domain\Models\Docente;
 use App\Modules\Administracion\Domain\Models\User;
 use App\Modules\Estudiantes\Domain\Models\Estudiante;
 use App\Modules\Examenes\Domain\Models\Examen;
+use App\Modules\Ingreso\Infrastructure\Mail\CambioExamenMail;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\Support\DatosAcademicos;
 use Tests\Support\DatosDeExamen;
 use Tests\Support\UsuarioConPermisos;
@@ -247,6 +249,40 @@ final class DistribucionExamenTest extends TestCase
         $this->assertSame($libre->id, $this->aulaDe($examen, $estudiantes[0]));
     }
 
+    public function test_distributing_a_near_exam_tells_only_the_students_who_just_got_a_room(): void
+    {
+        $grupo = $this->grupo($this->docente);
+        $aula = $this->aula();
+        [$ubicado, $nuevo] = $this->estudiantesInscritos($grupo, 2);
+        $examen = $this->examen($this->docente, [$grupo], [$aula], ['fecha' => now()->addDay()->toDateString()]);
+        $this->habilitar($examen, [$ubicado], $aula);
+        $this->habilitar($examen, [$nuevo]);
+        Mail::fake();
+
+        $this->actingAs($this->cuenta)->postJson("/api/examenes/{$examen->id}/reparto")->assertOk();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(
+            CambioExamenMail::class,
+            fn (CambioExamenMail $correo): bool => $correo->hasTo($nuevo->codigo_universitario.'@est.umss.edu')
+                && str_contains($correo->render(), 'Aula '.$aula->nombre),
+        );
+    }
+
+    public function test_distributing_a_far_exam_does_not_send_mail(): void
+    {
+        $grupo = $this->grupo($this->docente);
+        $aula = $this->aula();
+        $estudiantes = $this->estudiantesInscritos($grupo, 2);
+        $examen = $this->examen($this->docente, [$grupo], [$aula], ['fecha' => now()->addDays(20)->toDateString()]);
+        $this->habilitar($examen, $estudiantes);
+        Mail::fake();
+
+        $this->actingAs($this->cuenta)->postJson("/api/examenes/{$examen->id}/reparto")->assertOk();
+
+        Mail::assertNothingQueued();
+    }
+
     public function test_the_distribution_is_recorded_in_the_audit_log(): void
     {
         $grupo = $this->grupo($this->docente);
@@ -259,7 +295,7 @@ final class DistribucionExamenTest extends TestCase
             ->postJson("/api/examenes/{$examen->id}/reparto")
             ->assertOk();
 
-        $this->assertDatabaseCount('bitacora_operaciones', 1);
+        self::assertSame(1, DB::table('bitacora_operaciones')->where('operacion', 'habilitacion.repartir')->count());
         $this->assertDatabaseHas('bitacora_operaciones', [
             'usuario_id' => $this->cuenta->id,
             'operacion' => 'habilitacion.repartir',

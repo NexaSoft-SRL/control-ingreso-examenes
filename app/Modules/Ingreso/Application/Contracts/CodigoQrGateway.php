@@ -109,4 +109,20 @@ interface CodigoQrGateway
      * @return list<CredencialData>
      */
     public function destinatariosParaRecordatorio(int $examenId): array;
+
+    /**
+     * Los habilitados inscritos sin baja a quienes avisar de un cambio del
+     * examen. Con `$estudiantes`, solo esos.
+     *
+     * @param  list<int>|null  $estudiantes
+     * @return list<CredencialData>
+     */
+    public function destinatariosDeCambio(int $examenId, ?array $estudiantes): array;
+
+    public function existeExamen(int $examenId): bool;
+
+    /**
+     * Falta como maximo `$dias` dias para el examen y no ha terminado.
+     */
+    public function seAcerca(int $examenId, int $dias): bool;
 }

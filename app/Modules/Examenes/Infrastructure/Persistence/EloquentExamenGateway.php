@@ -38,6 +38,22 @@ final class EloquentExamenGateway implements ExamenGateway
         return Examen::whereKey($examenId)->exists();
     }
 
+    public function estudiantesConAula(int $examenId, array $aulaIds): array
+    {
+        if ($aulaIds === []) {
+            return [];
+        }
+
+        return $this->ids(
+            DB::table('habilitaciones')
+                ->where('examen_id', $examenId)
+                ->where('habilitado', true)
+                ->whereIn('aula_id', $aulaIds)
+                ->pluck('estudiante_id')
+                ->all()
+        );
+    }
+
     public function tieneIngresos(int $examenId): bool
     {
         return DB::table('ingresos')->where('examen_id', $examenId)->exists();
