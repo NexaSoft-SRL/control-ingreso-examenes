@@ -20,6 +20,9 @@ final class AvanceDeExamen
 
     public const FALTA = 'falta';
 
+    // Pendiente por decision: las aulas se confirman el dia del examen.
+    public const LUEGO = 'luego';
+
     /**
      * @return array{
      *     grupos: string,
@@ -39,15 +42,23 @@ final class AvanceDeExamen
         int $conCodigoQr,
         int $aulasPorPersona = 1,
         int $sinAula = 0,
+        bool $aulasPorConfirmar = false,
     ): array {
         $hayAulas = $aulas > 0;
         $habilitado = $sinRevisar === 0 && $habilitados > 0;
+        // Con las aulas por confirmar, quien entra por una puerta se asigna ahi:
+        // el reparto previo es opcional y la credencial no lleva aula.
+        $porConfirmar = $aulasPorConfirmar;
         // Habilitado y con aula: la credencial y la puerta la necesitan.
-        $repartido = $habilitado && $sinAula === 0;
+        $repartido = $habilitado && ($sinAula === 0 || $porConfirmar);
         $atendido = $aulasPorPersona <= self::AULAS_POR_PERSONA;
         $conCodigos = $repartido && $conCodigoQr >= $habilitados;
+        $sinAulasAun = $porConfirmar && ! $hayAulas;
 
         [$estado, $accion, $paso] = match (true) {
+            $sinAulasAun && ! $habilitado => ['Falta habilitar estudiantes', 'habilitar', null],
+            $sinAulasAun && ! $conCodigos => ['Faltan códigos QR', 'emitir_qr', null],
+            $sinAulasAun => ['Aulas por confirmar', 'abrir_aulas', null],
             ! $hayAulas => ['Faltan aulas', 'elegir_aulas', 2],
             ! $atendido => ['Falta quién atiende', 'quien_atiende', 3],
             ! $habilitado => ['Falta habilitar estudiantes', 'habilitar', null],
@@ -58,10 +69,15 @@ final class AvanceDeExamen
 
         return [
             'grupos' => self::OK,
-            'aulas' => $hayAulas ? self::OK : self::AHORA,
+            'aulas' => match (true) {
+                $hayAulas => self::OK,
+                $porConfirmar => self::LUEGO,
+                default => self::AHORA,
+            },
             // Una misma persona no atiende mas de dos aulas a la vez: con mas,
             // el paso queda pendiente aunque haya un encargado en cada una.
             'auxiliares' => match (true) {
+                $sinAulasAun => self::LUEGO,
                 ! $hayAulas => self::FALTA,
                 ! $atendido => self::AHORA,
                 default => self::OK,
@@ -69,13 +85,13 @@ final class AvanceDeExamen
             // Sin aulas, ni la habilitacion ni los codigos estan completos:
             // el habilitado todavia no tiene donde rendir.
             'habilitacion' => match (true) {
-                $repartido && $hayAulas => self::OK,
+                $repartido && ($hayAulas || $porConfirmar) => self::OK,
                 $hayAulas => self::AHORA,
                 default => self::FALTA,
             },
             'qr' => match (true) {
-                $conCodigos && $hayAulas => self::OK,
-                $repartido && $hayAulas => self::AHORA,
+                $conCodigos && ($hayAulas || $porConfirmar) => self::OK,
+                $repartido && ($hayAulas || $porConfirmar) => self::AHORA,
                 default => self::FALTA,
             },
             'estado' => $estado,

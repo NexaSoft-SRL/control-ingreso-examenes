@@ -22,6 +22,11 @@ final readonly class ExamenSeguidoData
         public string $horaServidor,
         public string $fin = '',
         public bool $excedido = false,
+        // Cuando se cierra solo si nadie lo finaliza ('HH:MM'), si faltan 10 minutos
+        // o menos para su fin y cuanto se extendio.
+        public string $cierreAutomatico = '',
+        public bool $porTerminar = false,
+        public int $extendidoMinutos = 0,
         // Suspendido por el docente: la puerta no admite hasta reanudar.
         public bool $suspendido = false,
         public ?string $motivoSuspension = null,

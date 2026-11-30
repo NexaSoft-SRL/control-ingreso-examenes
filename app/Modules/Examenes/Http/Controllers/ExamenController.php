@@ -264,6 +264,12 @@ final class ExamenController
             'con_incidencias' => $examen->conIncidencias,
             'codigos_aula' => $examen->codigosDeAula,
             'invitados_pendientes' => $examen->invitadosPendientes,
+            'aulas_por_confirmar' => $examen->aulasPorConfirmar,
+            'postergado' => $examen->postergado,
+            'motivo_postergacion' => $examen->motivoPostergacion,
+            'sin_registro' => $examen->sinRegistro,
+            'cierre_automatico' => $examen->cierreAutomatico,
+            'extendido_minutos' => $examen->extendidoMinutos,
         ];
     }
 

@@ -88,6 +88,7 @@ final readonly class ComprobarDatosDeExamen
             normasMarcadas: $datos->normasMarcadas,
             normasConservadas: $datos->normasConservadas,
             invitados: $invitados,
+            aulasPorConfirmar: $datos->aulasPorConfirmar,
         );
     }
 

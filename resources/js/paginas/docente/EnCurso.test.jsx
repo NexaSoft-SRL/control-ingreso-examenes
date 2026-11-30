@@ -313,7 +313,7 @@ describe('EnCurso', () => {
         expect(within(tarjetaDe('691B')).queryByText(/Compartida/)).toBeNull();
     });
 
-    it('se actualiza sin recargar: vuelve a pedir el tablero cada 10 s', async () => {
+    it('se actualiza sin recargar: vuelve a pedir el tablero cada 3 s', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         let ingresados = 22;
         rutas['GET /examenes/1/en-curso'] = () =>
@@ -330,7 +330,7 @@ describe('EnCurso', () => {
         expect(within(tarjetaDe('691A')).getByText('22 de 50 · Faltan 28')).toBeVisible();
 
         ingresados = 30;
-        await act(async () => vi.advanceTimersByTimeAsync(10000));
+        await act(async () => vi.advanceTimersByTimeAsync(3000));
 
         expect(within(tarjetaDe('691A')).getByText('30 de 50 · Faltan 20')).toBeVisible();
         expect(screen.getByText('Ingreso abierto · Último registro 16:07')).toBeVisible();
@@ -568,15 +568,37 @@ describe('EnCurso', () => {
         expect(screen.getByText('Examen finalizado')).toBeInTheDocument();
     });
 
-    it('pasada la hora prevista avisa que sigue abierto hasta finalizarlo', async () => {
-        rutas['GET /examenes/1/en-curso'] = () => tablero(AULAS, { fin: '17:29', excedido: true });
+    it('pasada la hora prevista avisa cuándo se cierra solo y deja extender', async () => {
+        rutas['GET /examenes/1/en-curso'] = () =>
+            tablero(AULAS, { fin: '17:29', excedido: true, cierre_automatico: '18:29' });
+        rutas['POST /examenes/1/extender'] = {
+            message: 'Examen extendido.',
+            extendido_minutos: 30,
+        };
         simularApi(api, rutas);
         montar();
         await cargado();
 
         expect(screen.getByRole('status')).toHaveTextContent(
-            'Pasó la hora prevista de término (17:29). La puerta sigue abierta hasta que finalice el examen.'
+            'Pasó la hora de término (17:29) · se cierra solo a las 18:29'
         );
+        fireEvent.click(screen.getByRole('button', { name: 'Extender 30 min' }));
+
+        await waitFor(() =>
+            expect(api.post).toHaveBeenCalledWith('/examenes/1/extender', { minutos: 30 })
+        );
+        expect(await screen.findByText('Extendido 30 min')).toBeInTheDocument();
+    });
+
+    it('en los últimos minutos avisa que termina y ya ofrece extender', async () => {
+        rutas['GET /examenes/1/en-curso'] = () =>
+            tablero(AULAS, { fin: '17:29', por_terminar: true, cierre_automatico: '18:29' });
+        simularApi(api, rutas);
+        montar();
+        await cargado();
+
+        expect(screen.getByRole('status')).toHaveTextContent('Termina a las 17:29');
+        expect(screen.getByRole('button', { name: 'Extender 30 min' })).toBeInTheDocument();
     });
 
     it('sin el permiso de exámenes no ofrece finalizar', async () => {
@@ -592,6 +614,33 @@ describe('EnCurso', () => {
         montar();
 
         expect(await screen.findByText('Ningún examen en curso')).toBeVisible();
+    });
+
+    it('sin aulas abiertas ofrece abrirlas en el Punto de control', async () => {
+        rutas['GET /en-curso'] = { data: [] };
+        rutas['GET /examenes/por-abrir'] = {
+            data: [
+                {
+                    id: 17,
+                    asignatura: 'Algoritmos Avanzados',
+                    tipo: 'Segundo parcial',
+                    hora: '10:00',
+                    duracion: 240,
+                    aulas: 0,
+                    habilitados: 0,
+                    ingresaron: 0,
+                },
+            ],
+        };
+        simularApi(api, rutas);
+        montar();
+
+        expect(await screen.findByText('Aulas por abrir')).toBeVisible();
+        expect(screen.getByText('Segundo parcial · Algoritmos Avanzados · 10:00')).toBeVisible();
+        expect(screen.getByRole('link', { name: 'Abrir aulas' })).toHaveAttribute(
+            'href',
+            '/control'
+        );
     });
 
     it('cambia de examen con el selector', async () => {

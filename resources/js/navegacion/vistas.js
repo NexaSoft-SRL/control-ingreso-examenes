@@ -31,7 +31,7 @@ import {
 // que exige la API para esa pantalla.
 //
 // El punto de control y el seguimiento tienen dos juegos de pantallas con el
-// mismo permiso: el de quien toma el examen (`con: 'examenes'`: En curso,
+// mismo permiso: el de quien toma el examen (`con: 'examenes'`: Monitoreo,
 // Asistencia del aula, Control) y el de quien solo atiende un aula
 // (`sin: 'examenes'`: Control, Mi aula). `con` exige además ese otro
 // permiso; `sin` quita la vista a quien lo tiene. `gemela` es la misma
@@ -131,7 +131,8 @@ export const VISTAS = [
     },
     {
         ruta: '/en-curso',
-        titulo: 'En curso',
+        titulo: 'Monitoreo del examen',
+        corto: 'Monitoreo',
         enVivo: true,
         Icono: Radio,
         grupo: 'Docencia',

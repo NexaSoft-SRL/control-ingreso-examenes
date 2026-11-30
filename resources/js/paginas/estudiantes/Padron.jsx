@@ -257,89 +257,99 @@ export default function Padron() {
                                     </li>
                                 ))}
                             </ul>
-                            <table className="hidden w-full text-left text-sm sm:table">
-                                <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
-                                    <tr>
-                                        <th scope="col" className={TH}>
-                                            Código SIS
-                                        </th>
-                                        <th scope="col" className={TH}>
-                                            Estudiante
-                                        </th>
-                                        <th scope="col" className={TH}>
-                                            C.I.
-                                        </th>
-                                        <th scope="col" className={TH}>
-                                            Facultad
-                                        </th>
-                                        <th scope="col" className={`${TH} hidden lg:table-cell`}>
-                                            Carrera
-                                        </th>
-                                        <th scope="col" className={`${TH} hidden md:table-cell`}>
-                                            Grupos
-                                        </th>
-                                        <th scope="col" className={TH}>
-                                            Foto
-                                        </th>
-                                        <th scope="col" className={TH}>
-                                            Origen
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-200">
-                                    {filas.map((e) => (
-                                        <tr
-                                            key={e.id}
-                                            onClick={() => setFicha(e)}
-                                            className="cursor-pointer hover:bg-slate-50"
-                                        >
-                                            <td className="px-4 py-3 font-mono text-xs text-slate-700">
-                                                {e.codigo}
-                                            </td>
-                                            <td className="max-w-0 px-4 py-1 sm:w-2/5 lg:w-1/3">
-                                                <button
-                                                    type="button"
-                                                    title={e.nombre}
-                                                    className={`block min-h-10 w-full truncate rounded text-left font-medium text-slate-800 ${FOCO}`}
-                                                >
-                                                    {e.nombre}
-                                                </button>
-                                            </td>
-                                            <td className="px-4 py-3 text-slate-700">
-                                                {e.documento}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {e.facultad && <PuntoFacultad sigla={e.facultad} />}
-                                            </td>
-                                            <td
-                                                className="hidden max-w-0 truncate px-4 py-3 text-slate-700 lg:table-cell lg:w-1/5"
-                                                title={e.carrera}
+                            <div className="hidden overflow-x-auto sm:block">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                                        <tr>
+                                            <th scope="col" className={TH}>
+                                                Código SIS
+                                            </th>
+                                            <th scope="col" className={TH}>
+                                                Estudiante
+                                            </th>
+                                            <th scope="col" className={TH}>
+                                                C.I.
+                                            </th>
+                                            <th scope="col" className={TH}>
+                                                Facultad
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className={`${TH} hidden lg:table-cell`}
                                             >
-                                                {e.carrera}
-                                            </td>
-                                            <td className="hidden px-4 py-3 text-slate-700 md:table-cell">
-                                                {e.grupos}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {e.con_foto ? (
-                                                    <Camera
-                                                        className="h-4 w-4 text-success-700"
-                                                        aria-label="Con foto"
-                                                        role="img"
-                                                    />
-                                                ) : (
-                                                    <span className="whitespace-nowrap text-xs text-slate-500">
-                                                        Sin foto
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <Origen origen={e.origen} />
-                                            </td>
+                                                Carrera
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className={`${TH} hidden md:table-cell`}
+                                            >
+                                                Grupos
+                                            </th>
+                                            <th scope="col" className={TH}>
+                                                Foto
+                                            </th>
+                                            <th scope="col" className={TH}>
+                                                Origen
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200">
+                                        {filas.map((e) => (
+                                            <tr
+                                                key={e.id}
+                                                onClick={() => setFicha(e)}
+                                                className="cursor-pointer hover:bg-slate-50"
+                                            >
+                                                <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                                                    {e.codigo}
+                                                </td>
+                                                <td className="max-w-0 px-4 py-1 sm:w-2/5 lg:w-1/3">
+                                                    <button
+                                                        type="button"
+                                                        title={e.nombre}
+                                                        className={`block min-h-10 w-full truncate rounded text-left font-medium text-slate-800 ${FOCO}`}
+                                                    >
+                                                        {e.nombre}
+                                                    </button>
+                                                </td>
+                                                <td className="px-4 py-3 text-slate-700">
+                                                    {e.documento}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {e.facultad && (
+                                                        <PuntoFacultad sigla={e.facultad} />
+                                                    )}
+                                                </td>
+                                                <td
+                                                    className="hidden max-w-0 truncate px-4 py-3 text-slate-700 lg:table-cell lg:w-1/5"
+                                                    title={e.carrera}
+                                                >
+                                                    {e.carrera}
+                                                </td>
+                                                <td className="hidden px-4 py-3 text-slate-700 md:table-cell">
+                                                    {e.grupos}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {e.con_foto ? (
+                                                        <Camera
+                                                            className="h-4 w-4 text-success-700"
+                                                            aria-label="Con foto"
+                                                            role="img"
+                                                        />
+                                                    ) : (
+                                                        <span className="whitespace-nowrap text-xs text-slate-500">
+                                                            Sin foto
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Origen origen={e.origen} />
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                             <Paginacion
                                 {...lista.paginacion(estudiantes.meta)}
                                 unidad={['estudiante', 'estudiantes']}

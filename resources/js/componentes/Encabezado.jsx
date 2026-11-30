@@ -8,8 +8,8 @@ import Insignia from './Insignia';
 // de la que se viene. `sinConexion` (del sondeo) pone la insignia.
 export default function Encabezado({ titulo, subtitulo, volver, sinConexion = false, children }) {
     return (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="min-w-0 sm:min-w-[16rem] sm:flex-1">
                 {volver && (
                     <Link
                         to={volver.a}
@@ -29,7 +29,7 @@ export default function Encabezado({ titulo, subtitulo, volver, sinConexion = fa
                 {subtitulo && <p className="mt-0.5 text-sm text-slate-600">{subtitulo}</p>}
             </div>
             {children && (
-                <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>
+                <div className="flex flex-wrap items-center gap-2 sm:ml-auto">{children}</div>
             )}
         </div>
     );

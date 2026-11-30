@@ -42,9 +42,15 @@ final class Examen extends Model
         'hora_inicio',
         'duracion_minutos',
         'normas',
+        'aulas_por_confirmar',
         'creado_por',
         'finalizado_en',
         'finalizado_por',
+        'extendido_minutos',
+        'cierre_automatico',
+        'postergado_en',
+        'postergado_por',
+        'motivo_postergacion',
     ];
 
     /**
@@ -58,9 +64,14 @@ final class Examen extends Model
             'tipo' => TipoExamen::class,
             'fecha' => 'date',
             'duracion_minutos' => 'integer',
+            'aulas_por_confirmar' => 'boolean',
             'creado_por' => 'integer',
             'finalizado_en' => 'datetime',
             'finalizado_por' => 'integer',
+            'extendido_minutos' => 'integer',
+            'cierre_automatico' => 'boolean',
+            'postergado_en' => 'datetime',
+            'postergado_por' => 'integer',
         ];
     }
 

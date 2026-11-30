@@ -1,7 +1,16 @@
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronRight, ListChecks, Loader2, ScanLine, X } from 'lucide-react';
+import {
+    Camera,
+    ChevronRight,
+    DoorOpen,
+    ListChecks,
+    Loader2,
+    Plus,
+    ScanLine,
+    X,
+} from 'lucide-react';
 import { api } from '../../api/cliente';
 import { codigoDe, erroresDe, estadoDe, mensajeDe } from '../../api/errores';
 import usarConsulta from '../../api/usarConsulta';
@@ -10,6 +19,7 @@ import { useAviso } from '../../componentes/Aviso';
 import Boton from '../../componentes/Boton';
 import Buscador from '../../componentes/Buscador';
 import Campo from '../../componentes/Campo';
+import Chips from '../../componentes/Chips';
 import Dialogo from '../../componentes/Dialogo';
 import EstadoCarga from '../../componentes/EstadoCarga';
 import SinActividad from '../../componentes/SinActividad';
@@ -23,13 +33,14 @@ import { senal } from '../../utiles/senal';
 import IngresosDelAula from './IngresosDelAula';
 import { aulasPreparadas } from '../../sinConexion/almacen';
 import { decidirSinConexion, esFalloDeRed, puertaSinConexion } from '../../sinConexion/flujo';
+import AbrirAula from './AbrirAula';
 import ModoSinConexion from './ModoSinConexion';
 import ProximoTurno from './ProximoTurno';
 import VeredictoPuerta, { VEREDICTOS } from './VeredictoPuerta';
 import IconoAsignatura from '../../componentes/IconoAsignatura';
 
 const FOCO = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600';
-const SONDEO_MS = 10000;
+const SONDEO_MS = 3000;
 const ESPERA_BUSQUEDA_MS = 300;
 // Código universitario (5 a 10 dígitos) o C.I. (4 a 10): solo números.
 const IDENTIFICADOR = /^\d{4,10}$/;
@@ -82,7 +93,7 @@ NormasDelExamen.propTypes = {
 };
 
 // Las aulas que la persona atiende hoy (ruta 62), para pasar de una a otra.
-function DialogoAulas({ abierto, aulas, actual, onElegir, onCerrar }) {
+function DialogoAulas({ abierto, aulas, actual, onElegir, onCerrar, onAbrirOtra }) {
     const [buscada, setBuscada] = useState('');
     const texto = normalizar(buscada.trim());
     const visibles = aulas.filter((a) => normalizar(a.nombre).includes(texto));
@@ -134,6 +145,18 @@ function DialogoAulas({ abierto, aulas, actual, onElegir, onCerrar }) {
                     <li className="py-6 text-center text-sm text-slate-600">Sin resultados</li>
                 )}
             </ul>
+            {onAbrirOtra && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        setBuscada('');
+                        onAbrirOtra();
+                    }}
+                    className={`mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-primary-300 text-sm font-semibold text-primary-700 hover:bg-primary-50 ${FOCO}`}
+                >
+                    <Plus className="h-4 w-4" /> Abrir otra aula
+                </button>
+            )}
         </Dialogo>
     );
 }
@@ -144,12 +167,13 @@ DialogoAulas.propTypes = {
     actual: PropTypes.number,
     onElegir: PropTypes.func.isRequired,
     onCerrar: PropTypes.func.isRequired,
+    onAbrirOtra: PropTypes.func,
 };
 
 // La puerta de un aula. Trabaja por aula y hora, no por examen: el aula
 // puede tener más de un examen a la vez y, al identificar al estudiante, el
 // servidor resuelve a cuál pertenece. Se monta de nuevo al cambiar de aula.
-function Puesto({ resumen, aulas, hoy, elegirAula }) {
+function Puesto({ resumen, aulas, hoy, elegirAula, porAbrir = [], alAbrirAula }) {
     const { pathname } = useLocation();
     const { usuario, puede } = usarSesion();
     const acceso = usarAccesoAula();
@@ -167,6 +191,7 @@ function Puesto({ resumen, aulas, hoy, elegirAula }) {
     const [errorManual, setErrorManual] = useState(null);
     const [normasAbiertas, setNormasAbiertas] = useState(false);
     const [cambiando, setCambiando] = useState(false);
+    const [abriendoAula, setAbriendoAula] = useState(false);
     const [todos, setTodos] = useState(false);
     const [buscar, setBuscar] = useState('');
     const [buscado, setBuscado] = useState('');
@@ -189,6 +214,8 @@ function Puesto({ resumen, aulas, hoy, elegirAula }) {
     const puerta = vivo.cuerpo ?? (sinRed ? puertaSinConexion(resumen.aula_id) : null);
     const aula = puerta?.aula ?? { id: resumen.aula_id, nombre: resumen.nombre };
     const examenes = puerta?.examenes ?? [];
+    // Exámenes de hoy con las aulas por confirmar: se les pueden abrir más aulas.
+    const abribles = acceso ? [] : porAbrir;
     const hora = horaDe(puerta?.hora_servidor);
     const totalIngresados = examenes.reduce((s, x) => s + x.ingresados, 0);
     const totalFaltan = examenes.reduce((s, x) => s + (x.faltan ?? 0), 0);
@@ -390,6 +417,7 @@ function Puesto({ resumen, aulas, hoy, elegirAula }) {
             <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
+                        <p className="text-xs font-medium text-slate-500">Estás en</p>
                         <p className="text-lg font-bold leading-tight text-slate-900">
                             Aula {aula.nombre}
                         </p>
@@ -400,7 +428,7 @@ function Puesto({ resumen, aulas, hoy, elegirAula }) {
                             )}
                         </p>
                     </div>
-                    {aulas.length > 1 && (
+                    {(aulas.length > 1 || abribles.length > 0) && (
                         <button
                             type="button"
                             onClick={() => setCambiando(true)}
@@ -650,7 +678,31 @@ function Puesto({ resumen, aulas, hoy, elegirAula }) {
                     setCambiando(false);
                     if (id !== resumen.aula_id) elegirAula(id);
                 }}
+                onAbrirOtra={
+                    abribles.length > 0
+                        ? () => {
+                              setCambiando(false);
+                              setAbriendoAula(true);
+                          }
+                        : undefined
+                }
             />
+            {abribles.length > 0 && (
+                <Dialogo
+                    titulo="Abrir aula"
+                    abierto={abriendoAula}
+                    onCerrar={() => setAbriendoAula(false)}
+                >
+                    <ElegirDondeTomar
+                        examenes={abribles}
+                        preferido={examenes.find((e) => abribles.some((x) => x.id === e.id))?.id}
+                        onAbierta={(id) => {
+                            setAbriendoAula(false);
+                            alAbrirAula(id);
+                        }}
+                    />
+                </Dialogo>
+            )}
 
             {aviso}
         </div>
@@ -662,6 +714,70 @@ Puesto.propTypes = {
     aulas: PropTypes.arrayOf(formaAula).isRequired,
     hoy: PropTypes.string,
     elegirAula: PropTypes.func.isRequired,
+    porAbrir: PropTypes.array,
+    alAbrirAula: PropTypes.func.isRequired,
+};
+
+// Los exámenes de hoy cuyas aulas se confirman ahora: se elige el examen (si
+// hay más de uno) y el aula libre donde se toma, y desde ahí se controla.
+function ElegirDondeTomar({ examenes, preferido = null, onAbierta }) {
+    const [elegido, setElegido] = useState(
+        examenes.find((x) => x.id === preferido)?.id ?? examenes[0].id
+    );
+    const examen = examenes.find((x) => x.id === elegido) ?? examenes[0];
+    return (
+        <div className="space-y-4">
+            {examenes.length > 1 && (
+                <Chips
+                    etiqueta="Examen"
+                    opciones={examenes.map((x) => ({
+                        valor: x.id,
+                        etiqueta: `${x.asignatura} · ${x.hora}`,
+                    }))}
+                    valor={examen.id}
+                    onCambiar={setElegido}
+                />
+            )}
+            <AbrirAula key={examen.id} examenId={examen.id} onAbierta={onAbierta} />
+        </div>
+    );
+}
+
+ElegirDondeTomar.propTypes = {
+    examenes: PropTypes.array.isRequired,
+    preferido: PropTypes.number,
+    onAbierta: PropTypes.func.isRequired,
+};
+
+// Sin ningún aula abierta: la pantalla entera pregunta dónde se toma.
+function AulaDelDia({ examenes, onAbierta }) {
+    const examen = examenes[0];
+    return (
+        <div className="mx-auto max-w-md space-y-4">
+            <h1 className="sr-only">Punto de control</h1>
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                        <DoorOpen className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-lg font-bold leading-tight text-slate-900">
+                            ¿Dónde vas a tomar?
+                        </p>
+                        <p className="truncate text-sm text-slate-600">
+                            {examen.tipo} · {examen.asignatura} · {examen.hora}
+                        </p>
+                    </div>
+                </div>
+                <ElegirDondeTomar examenes={examenes} onAbierta={onAbierta} />
+            </div>
+        </div>
+    );
+}
+
+AulaDelDia.propTypes = {
+    examenes: PropTypes.array.isRequired,
+    onAbierta: PropTypes.func.isRequired,
 };
 
 // Sin examen abierto, para el auxiliar: su próximo turno.
@@ -697,7 +813,10 @@ export default function PuntoControl() {
     const { datos, cuerpo, cargando, error, recargar } = usarConsulta('/puerta/aulas');
     // Quien atiende aulas sin registrar exámenes (el auxiliar) ve su próximo
     // turno; el docente ya lo ve con sus exámenes.
-    const { puede } = usarSesion();
+    const { puede, usuario } = usarSesion();
+    // Los exámenes de hoy con las aulas por confirmar: solo con cuenta.
+    const porAbrir = usarConsulta('/examenes/por-abrir', { activa: Boolean(usuario) });
+    const examenesPorAbrir = porAbrir.datos ?? [];
     const conTurno = puede('seguimiento_vivo') && !puede('examenes');
     // Solo las aulas con un examen abierto: fuera de hora la puerta no se usa.
     // Sin internet (la consulta falla sin respuesta) la puerta sigue con las
@@ -714,7 +833,16 @@ export default function PuntoControl() {
             return siguiente;
         });
 
+    const alAbrirAula = (id) => {
+        recargar();
+        porAbrir.recargar();
+        elegirAula(id);
+    };
+
     if (!aula) {
+        if (examenesPorAbrir.length > 0 && !cargando) {
+            return <AulaDelDia examenes={examenesPorAbrir} onAbierta={alAbrirAula} />;
+        }
         if (conTurno && !cargando && !error) return <SinTurno />;
         return (
             <div className="mx-auto max-w-md space-y-4">
@@ -745,6 +873,8 @@ export default function PuntoControl() {
             aulas={aulas}
             hoy={cuerpo?.hoy}
             elegirAula={elegirAula}
+            porAbrir={examenesPorAbrir}
+            alAbrirAula={alAbrirAula}
         />
     );
 }

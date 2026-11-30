@@ -30,6 +30,15 @@ return [
     // La puerta de un examen abre estos minutos antes de su inicio.
     'minutos_apertura' => (int) env('UMSS_MINUTOS_APERTURA', 60),
 
+    // Un examen sin finalizar se cierra solo pasados estos minutos de su hora
+    // prevista de fin (mas lo que el docente haya extendido): muchos se alargan
+    // media hora o una hora, pero no quedan abiertos para siempre.
+    'margen_cierre_minutos' => (int) env('UMSS_MARGEN_CIERRE', 60),
+
+    // El cierre automatico se asienta al terminar una peticion web (como mucho
+    // cada 30 segundos): el servidor no tiene tareas programadas.
+    'cierre_automatico' => (bool) env('UMSS_CIERRE_AUTOMATICO', true),
+
     // El servidor no tiene tareas programadas: las alertas de reportes de los
     // examenes cerrados se procesan al terminar una peticion web, una vez por
     // minuto como mucho. Con `false` quedan solo para el programador.

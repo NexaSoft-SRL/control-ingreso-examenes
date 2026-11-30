@@ -33,5 +33,6 @@ final readonly class GuardarExamenData
         public array $normasMarcadas = [],
         public ?array $normasConservadas = null,
         public ?array $invitados = null,
+        public bool $aulasPorConfirmar = false,
     ) {}
 }

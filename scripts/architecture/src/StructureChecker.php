@@ -530,14 +530,13 @@ final class StructureChecker
 
     private function relativePath(string $path): string
     {
-        $prefix = rtrim(
-            $this->root,
-            DIRECTORY_SEPARATOR
-        ).DIRECTORY_SEPARATOR;
+        $normalizedPath = str_replace('\\', '/', $path);
+        $normalizedRoot = str_replace('\\', '/', $this->root);
+        $prefix = rtrim($normalizedRoot, '/').'/';
 
-        return str_starts_with($path, $prefix)
-            ? substr($path, strlen($prefix))
-            : $path;
+        return str_starts_with($normalizedPath, $prefix)
+            ? substr($normalizedPath, strlen($prefix))
+            : $normalizedPath;
     }
 
     private function matches(string $pattern, string $value): bool

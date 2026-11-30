@@ -180,6 +180,20 @@ export function aulasPreparadas(ahoraMs = Date.now()) {
         }));
 }
 
+// Las aulas que la cuenta atiende hoy, según el servidor: con ellas se sabe
+// cuántas faltan por dejar listas para trabajar sin conexión.
+const VIGENCIA_AULAS_MS = 18 * 60 * 60 * 1000;
+
+export function guardarAulasDeHoy(ids, ahoraMs = Date.now()) {
+    return escribir('aulas_de_hoy', { ids, guardado_ms: ahoraMs });
+}
+
+export function aulasDeHoy(ahoraMs = Date.now()) {
+    const guardado = leer('aulas_de_hoy');
+    if (!guardado || ahoraMs - guardado.guardado_ms > VIGENCIA_AULAS_MS) return [];
+    return guardado.ids ?? [];
+}
+
 export function agregarEvento(aulaId, evento) {
     return escribir(`cola:${aulaId}`, [...cola(aulaId), evento]);
 }

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Examenes\Http\Controllers\AperturaDeAulaController;
 use App\Modules\Examenes\Http\Controllers\AuxiliarController;
+use App\Modules\Examenes\Http\Controllers\CicloDeExamenController;
 use App\Modules\Examenes\Http\Controllers\CodigoAulaController;
 use App\Modules\Examenes\Http\Controllers\EquipoExamenController;
 use App\Modules\Examenes\Http\Controllers\ExamenController;
@@ -69,6 +71,14 @@ Route::prefix('api')
             ->whereNumber(['examen', 'usuario'])
             ->name('examenes.equipo.quitar');
 
+        Route::post('/examenes/{examen}/extender', [CicloDeExamenController::class, 'extender'])
+            ->whereNumber('examen')
+            ->name('examenes.extender');
+
+        Route::post('/examenes/{examen}/postergar', [CicloDeExamenController::class, 'postergar'])
+            ->whereNumber('examen')
+            ->name('examenes.postergar');
+
         Route::post('/examenes/{examen}/finalizar', [ExamenController::class, 'finalizar'])
             ->whereNumber('examen')
             ->name('examenes.finalizar');
@@ -109,4 +119,22 @@ Route::prefix('api')
         Route::delete('/auxiliares/{auxiliar}', [AuxiliarController::class, 'destroy'])
             ->whereNumber('auxiliar')
             ->name('auxiliares.destroy');
+    });
+
+// Las aulas que se confirman el dia del examen. Basta la sesion: quien atiende
+// un aula (docente o auxiliar) las abre, y cada accion comprueba que el
+// examen sea de su equipo.
+Route::prefix('api')
+    ->middleware('auth')
+    ->group(function (): void {
+        Route::get('/examenes/por-abrir', [AperturaDeAulaController::class, 'porAbrir'])
+            ->name('examenes.por_abrir');
+
+        Route::get('/examenes/{examen}/aulas-disponibles', [AperturaDeAulaController::class, 'disponibles'])
+            ->whereNumber('examen')
+            ->name('examenes.aulas.disponibles');
+
+        Route::post('/examenes/{examen}/aulas', [AperturaDeAulaController::class, 'abrir'])
+            ->whereNumber('examen')
+            ->name('examenes.aulas.abrir');
     });

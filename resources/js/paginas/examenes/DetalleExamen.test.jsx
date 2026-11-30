@@ -182,6 +182,44 @@ describe('DetalleExamen', () => {
         );
     });
 
+    it('un examen sin registro se puede postergar desde su página', async () => {
+        examenes = [examen({ sin_registro: true, estado: 'Sin registro', con_ingresos: false })];
+        simularApi(api, {
+            'GET /examenes': () => ({ data: examenes, meta: { periodo: '2/2026' } }),
+            'POST /examenes/24/postergar': () => {
+                examenes = [
+                    examen({
+                        rendido: false,
+                        postergado: true,
+                        motivo_postergacion: 'Feriado',
+                        sin_registro: false,
+                        estado: 'Postergado',
+                    }),
+                ];
+                return { message: 'Examen postergado.' };
+            },
+        });
+        montar();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Postergar' }));
+        fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Feriado' } });
+        fireEvent.click(screen.getAllByRole('button', { name: 'Postergar' }).at(-1));
+
+        // Un postergado no vuelve al asistente: muestra su motivo y cómo reprogramarlo.
+        expect(await screen.findByText(/Feriado/)).toBeInTheDocument();
+        const [reprogramar] = screen.getAllByRole('link', { name: 'Reprogramar' });
+        expect(reprogramar).toHaveAttribute('href', '/examenes/nuevo?examen=24&paso=0');
+        expect(screen.queryByRole('button', { name: 'Postergar' })).not.toBeInTheDocument();
+    });
+
+    it('con ingresos no se ofrece postergar', async () => {
+        examenes = [examen({ con_ingresos: true })];
+        montar();
+
+        await screen.findByRole('link', { name: /Editar/ });
+        expect(screen.queryByRole('button', { name: 'Postergar' })).not.toBeInTheDocument();
+    });
+
     it('un examen que no está en la lista no se encuentra', async () => {
         montar('/examenes/detalle?examen=999');
 

@@ -326,6 +326,7 @@ function guardado(cuerpo, id = 9) {
         grupos: grupos.map((g) => g.codigo),
         inscritos: grupos.reduce((s, g) => s + g.inscritos, 0),
         aulas: aulas.map((a) => a.nombre),
+        aulas_por_confirmar: Boolean(cuerpo.aulas_por_confirmar),
         estado: aulas.length ? 'Falta habilitar estudiantes' : 'Faltan aulas',
         propio: true,
         registrado_por: 'Blanco Coca Leticia',
@@ -1826,6 +1827,39 @@ describe('RegistrarExamen · código de acceso del aula', () => {
 });
 
 describe('RegistrarExamen · guardar', () => {
+    it('con las aulas por confirmar se registra sin aulas y no pide quién atiende', async () => {
+        montar();
+        await irAAulas();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar el día del examen' }));
+        expect(
+            screen.getByText('Se abren el día del examen, desde Punto de control')
+        ).toBeInTheDocument();
+        pulsar(/Continuar/);
+        await screen.findByRole('heading', { name: '4. Equipo' });
+        expect(screen.getByText('Se arma al abrir las aulas')).toBeInTheDocument();
+
+        pulsar('Registrar examen');
+
+        expect(await screen.findByText('Examen registrado')).toBeInTheDocument();
+        expect(api.post).toHaveBeenCalledWith(
+            '/examenes',
+            expect.objectContaining({ aulas_por_confirmar: true, aulas: [] })
+        );
+        expect(screen.getByText('Aulas por confirmar el día del examen')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Elegir aulas/ })).not.toBeInTheDocument();
+    });
+
+    it('al volver a «Elegir ahora» pide al menos un aula', async () => {
+        montar();
+        await irAAulas();
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar el día del examen' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir ahora' }));
+
+        expect(await screen.findByRole('list', { name: 'Aulas' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Continuar: Equipo/ })).toBeDisabled();
+    });
+
     it('registra de una vez con normas, grupos y aulas y muestra el resumen', async () => {
         montar();
         fireEvent.click(await casilla(/Sin celular/));
@@ -1848,6 +1882,7 @@ describe('RegistrarExamen · guardar', () => {
             normas: 'Mochilas al frente',
             normas_marcadas: [2, 7],
             grupos: [37],
+            aulas_por_confirmar: false,
             aulas: [{ aula_id: 32, encargado_id: 7, apoyo: [] }],
         });
 
@@ -2286,6 +2321,7 @@ describe('RegistrarExamen · edición', () => {
             normas_marcadas: [2, 1],
             normas_conservadas: [],
             grupos: [37, 200],
+            aulas_por_confirmar: false,
             aulas: [{ aula_id: 32, encargado_id: 12, apoyo: [9] }],
         });
         expect(api.post).not.toHaveBeenCalled();

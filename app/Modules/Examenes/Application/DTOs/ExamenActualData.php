@@ -26,5 +26,6 @@ final readonly class ExamenActualData
         public array $grupos,
         public array $aulas,
         public array $invitados = [],
+        public int $extendidoMinutos = 0,
     ) {}
 }

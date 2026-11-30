@@ -395,7 +395,7 @@ describe('Padrón · cifras y lista (criterio 1)', () => {
 
         const tarjetas = screen.getByRole('list', { name: 'Estudiantes' });
         expect(tarjetas).toHaveClass('sm:hidden');
-        expect(tabla()).toHaveClass('hidden', 'sm:table');
+        expect(tabla().parentElement).toHaveClass('hidden', 'sm:block');
         const primera = within(tarjetas).getAllByRole('listitem')[0];
         expect(primera).toHaveTextContent('Aguilar Bustamante Adriana');
         expect(primera).toHaveTextContent('202110007 · C.I. 5000000');

@@ -35,6 +35,7 @@ import RevisionSinConexion from './RevisionSinConexion';
 import EliminarExamen from './EliminarExamen';
 import EquipoDelExamen from './EquipoDelExamen';
 import SalirDelExamen from './SalirDelExamen';
+import { AvisoDePostergado, PostergarExamen } from './PostergarExamen';
 import {
     FORMA_EXAMEN,
     PASOS,
@@ -42,6 +43,7 @@ import {
     estadoDe,
     pasoDeLaPestana,
     pendiente,
+    sePuedePostergar,
     tipoDe,
 } from './avanceDelExamen';
 import rutaDelExamen from './rutaDelExamen';
@@ -277,9 +279,9 @@ export default function DetalleExamen() {
 
     // Quien registró un examen que aún no se toma lo prepara en el asistente, que
     // ya trae la habilitación y los códigos QR: aquí quedan la bitácora, lo de
-    // sin conexión y los exámenes ya tomados o de otro docente.
+    // sin conexión y los exámenes ya tomados, postergados o de otro docente.
     const pestanaPedida = parametros.get('pestana') ?? 'resumen';
-    if (e.propio && !e.rendido) {
+    if (e.propio && !e.rendido && !e.postergado) {
         return (
             <Navigate
                 replace
@@ -331,7 +333,7 @@ export default function DetalleExamen() {
                         to={`/en-curso?examen=${e.id}`}
                         className={`${BOTON} bg-primary-600 text-white hover:bg-primary-700`}
                     >
-                        <Radio className="h-4 w-4" /> En curso
+                        <Radio className="h-4 w-4" /> Monitoreo del examen
                     </Link>
                 )}
                 {/* Lo que pasó en un examen ya tomado se ve en su reporte. */}
@@ -343,6 +345,7 @@ export default function DetalleExamen() {
                         <BarChart3 className="h-4 w-4" /> Reporte
                     </Link>
                 )}
+                {sePuedePostergar(e) && <PostergarExamen examen={e} onHecho={() => recargar()} />}
                 {e.propio && (
                     <Link
                         to={`/examenes/nuevo?examen=${e.id}`}
@@ -372,6 +375,8 @@ export default function DetalleExamen() {
                     </button>
                 )}
             </Encabezado>
+
+            {e.postergado && <AvisoDePostergado examen={e} />}
 
             <div
                 role="tablist"
@@ -422,7 +427,12 @@ export default function DetalleExamen() {
                     </div>
                 )}
                 {pestana === 'habilitacion' && (
-                    <ListaDelExamen key={e.id} examenId={e.id} onCifras={alCambiarCifras} />
+                    <ListaDelExamen
+                        key={e.id}
+                        examenId={e.id}
+                        aulasPorConfirmar={Boolean(e.aulas_por_confirmar)}
+                        onCifras={alCambiarCifras}
+                    />
                 )}
                 {pestana === 'qr' && (
                     <CodigosDelExamen key={e.id} examen={e} incrustado onCambio={alCambiarCifras} />

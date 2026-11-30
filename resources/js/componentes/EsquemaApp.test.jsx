@@ -95,14 +95,14 @@ describe('EsquemaApp', () => {
 
         expect(enlaces(menus()[lateral])).toEqual([
             'Exámenes',
-            'En curso',
+            'Monitoreo del examen',
             'Punto de control',
             'Mis grupos',
             'Reportes',
         ]);
         expect(enlaces(menus()[inferior])).toEqual([
             'Exámenes',
-            'En curso',
+            'Monitoreo',
             'Control',
             'Mis grupos',
             'Reportes',
@@ -156,7 +156,7 @@ describe('EsquemaApp', () => {
         within(menus()[lateral])
             .getAllByRole('link')
             .forEach((enlace) => {
-                const actual = enlace.textContent === 'En curso';
+                const actual = enlace.textContent === 'Monitoreo del examen';
                 expect(enlace.getAttribute('aria-current')).toBe(actual ? 'page' : null);
             });
         unmount();

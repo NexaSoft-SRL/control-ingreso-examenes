@@ -4,7 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite",
+        "dev": "concurrently -k -n server,vite \"php artisan serve\" \"vite\"",
         "lint": "eslint resources/js",
         "lint:fix": "eslint resources/js --fix",
         "mediapipe:copiar": "node scripts/setup/copiar-mediapipe.mjs",
@@ -13,7 +13,7 @@
         "format:check": "prettier --check resources/js resources/css vitest.config.js",
         "quality": "npm run lint && npm run format:check && npm run test:run && npm run build",
         "test": "vitest",
-        "test:run": "vitest run"
+        "test:run": "vitest run --maxWorkers=1 --no-file-parallelism"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.5",

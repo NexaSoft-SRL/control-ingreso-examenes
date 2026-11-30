@@ -16,6 +16,7 @@ use App\Modules\Examenes\Domain\Models\ExamenGrupo;
 use App\Modules\Examenes\Domain\Models\ExamenNorma;
 use App\Modules\Examenes\Domain\Models\PlantillaNorma;
 use App\Modules\Examenes\Domain\Models\SuspensionExamen;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -66,6 +67,7 @@ final class EloquentExamenGateway implements ExamenGateway
             grupos: $this->ids(ExamenGrupo::where('examen_id', $examenId)->pluck('grupo_id')->all()),
             aulas: $this->ids(ExamenAula::where('examen_id', $examenId)->pluck('aula_id')->all()),
             invitados: $this->ids(DB::table('invitaciones_examen')->where('examen_id', $examenId)->pluck('grupo_id')->all()),
+            extendidoMinutos: $examen->extendido_minutos,
         );
     }
 
@@ -86,6 +88,7 @@ final class EloquentExamenGateway implements ExamenGateway
                 'hora_inicio' => $datos->horaInicio.':00',
                 'duracion_minutos' => $datos->duracionMinutos,
                 'normas' => $datos->normas,
+                'aulas_por_confirmar' => $datos->aulasPorConfirmar,
                 'creado_por' => $usuarioId,
             ]);
 
@@ -140,6 +143,9 @@ final class EloquentExamenGateway implements ExamenGateway
                 return false;
             }
 
+            $moviose = $examen->fecha->format('Y-m-d') !== $datos->fecha
+                || substr($examen->hora_inicio, 0, 5) !== $datos->horaInicio;
+
             $examen->fill([
                 'periodo_id' => $periodoId,
                 'asignatura_id' => $datos->asignaturaId,
@@ -148,7 +154,26 @@ final class EloquentExamenGateway implements ExamenGateway
                 'hora_inicio' => $datos->horaInicio.':00',
                 'duracion_minutos' => $datos->duracionMinutos,
                 'normas' => $datos->normas,
-            ])->save();
+                'aulas_por_confirmar' => $datos->aulasPorConfirmar,
+            ]);
+
+            // Un examen postergado que cambia de dia u hora se reprograma:
+            // vuelve a ser un examen por tomar, sin lo que lo cerro.
+            $reprogramado = $moviose && ($examen->postergado_en !== null || $examen->finalizado_en !== null);
+
+            if ($reprogramado) {
+                $examen->forceFill([
+                    'postergado_en' => null,
+                    'postergado_por' => null,
+                    'motivo_postergacion' => null,
+                    'finalizado_en' => null,
+                    'finalizado_por' => null,
+                    'cierre_automatico' => false,
+                    'extendido_minutos' => 0,
+                ]);
+            }
+
+            $examen->save();
 
             $gruposCambiaron = $this->sincronizarGrupos($examenId, $datos->grupos);
             $invitados = $datos->invitados === null
@@ -233,6 +258,113 @@ final class EloquentExamenGateway implements ExamenGateway
 
             return $ahora;
         }, 3);
+    }
+
+    public function extender(int $examenId, int $usuarioId, int $minutos): ?int
+    {
+        return DB::transaction(function () use ($examenId, $usuarioId, $minutos): ?int {
+            $ahora = now()->format('Y-m-d H:i:s');
+            $antes = config('umss.minutos_apertura', 60);
+            $antes = is_numeric($antes) ? (int) $antes : 60;
+
+            $examen = Examen::whereKey($examenId)
+                ->whereNull('finalizado_en')
+                ->whereNull('postergado_en')
+                ->whereRaw("(fecha + hora_inicio) - (? * interval '1 minute') <= ?::timestamp", [$antes, $ahora])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $examen instanceof Examen) {
+                return null;
+            }
+
+            $total = $examen->extendido_minutos + $minutos;
+            $examen->forceFill(['extendido_minutos' => $total])->save();
+
+            $this->bitacora->registrar(
+                $usuarioId,
+                'examen.extender',
+                'examenes',
+                $examenId,
+                sprintf('Extendió %d min la duración (%d min en total).', $minutos, $total),
+            );
+
+            return $total;
+        }, 3);
+    }
+
+    public function postergar(int $examenId, int $usuarioId, string $motivo): bool
+    {
+        return DB::transaction(function () use ($examenId, $usuarioId, $motivo): bool {
+            $examen = Examen::whereKey($examenId)->whereNull('postergado_en')->lockForUpdate()->first();
+
+            if (! $examen instanceof Examen) {
+                return false;
+            }
+
+            $ahora = now()->format('Y-m-d H:i:s');
+
+            // Cerrado: la puerta y el seguimiento no lo toman por abierto.
+            $examen->forceFill([
+                'postergado_en' => $ahora,
+                'postergado_por' => $usuarioId,
+                'motivo_postergacion' => $motivo,
+                'finalizado_en' => $ahora,
+                'finalizado_por' => $usuarioId,
+                'cierre_automatico' => false,
+            ])->save();
+
+            $this->bitacora->registrar(
+                $usuarioId,
+                'examen.postergar',
+                'examenes',
+                $examenId,
+                $this->descripcion($examen, 'postergado').' Motivo: '.$motivo,
+            );
+
+            return true;
+        }, 3);
+    }
+
+    public function cerrarVencidos(string $ahora, int $margenMinutos): int
+    {
+        $cierre = "(fecha + hora_inicio) + ((duracion_minutos + extendido_minutos + ?) * interval '1 minute')";
+
+        $vencidos = Examen::query()
+            ->whereNull('finalizado_en')
+            ->whereNull('postergado_en')
+            ->whereRaw("{$cierre} <= ?::timestamp", [$margenMinutos, $ahora])
+            ->whereNotExists(function (Builder $suspension): void {
+                $suspension->selectRaw('1')
+                    ->from('suspensiones_examen as suspendido')
+                    ->whereColumn('suspendido.examen_id', 'examenes.id')
+                    ->whereNull('suspendido.reanudado_en');
+            })
+            ->selectRaw("examenes.*, to_char({$cierre}, 'YYYY-MM-DD HH24:MI:SS') as cierre_calculado", [$margenMinutos])
+            ->get();
+
+        foreach ($vencidos as $examen) {
+            $instante = $this->cadena($examen->getAttribute('cierre_calculado'));
+
+            DB::transaction(function () use ($examen, $instante): void {
+                $examen->forceFill([
+                    'finalizado_en' => $instante,
+                    'finalizado_por' => null,
+                    'cierre_automatico' => true,
+                ])->save();
+
+                $this->bitacora->registrar(
+                    null,
+                    'examen.cierre_automatico',
+                    'examenes',
+                    $examen->id,
+                    $this->descripcion($examen, 'cerrado automáticamente').' Pasó el margen sin que se finalizara.',
+                    'Sistema',
+                );
+            }, 3);
+        }
+
+        return $vencidos->count();
     }
 
     public function estaSuspendido(int $examenId): bool

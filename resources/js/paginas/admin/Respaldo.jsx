@@ -372,49 +372,50 @@ export default function Respaldo() {
                             </li>
                         ))}
                     </ul>
-                    <table
-                        className="hidden w-full text-left text-sm sm:table"
-                        aria-label="Historial"
-                    >
-                        <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
-                            <tr>
-                                <th scope="col" className={TH}>
-                                    Fecha
-                                </th>
-                                <th scope="col" className={TH}>
-                                    Tipo
-                                </th>
-                                <th scope="col" className={TH}>
-                                    Tamaño
-                                </th>
-                                <th scope="col" className={TH}>
-                                    Estado
-                                </th>
-                                <th scope="col" className={TH}>
-                                    <span className="sr-only">Acciones</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200">
-                            {respaldos.map((r) => (
-                                <tr key={r.id} className="h-16 hover:bg-slate-50">
-                                    <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
-                                        {fechaCorta(r.fecha)}
-                                    </td>
-                                    <td className="px-4 py-3 text-slate-700">{tipoDe(r.tipo)}</td>
-                                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                                        {tamanoLegible(r.tamano_bytes)}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <Insignia tono={estadoDe(r).tono}>
-                                            {estadoDe(r).texto}
-                                        </Insignia>
-                                    </td>
-                                    <td className="px-4 py-2">{acciones(r)}</td>
+                    <div className="hidden overflow-x-auto sm:block">
+                        <table className="w-full text-left text-sm" aria-label="Historial">
+                            <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                                <tr>
+                                    <th scope="col" className={TH}>
+                                        Fecha
+                                    </th>
+                                    <th scope="col" className={TH}>
+                                        Tipo
+                                    </th>
+                                    <th scope="col" className={TH}>
+                                        Tamaño
+                                    </th>
+                                    <th scope="col" className={TH}>
+                                        Estado
+                                    </th>
+                                    <th scope="col" className={TH}>
+                                        <span className="sr-only">Acciones</span>
+                                    </th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200">
+                                {respaldos.map((r) => (
+                                    <tr key={r.id} className="h-16 hover:bg-slate-50">
+                                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
+                                            {fechaCorta(r.fecha)}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {tipoDe(r.tipo)}
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                                            {tamanoLegible(r.tamano_bytes)}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <Insignia tono={estadoDe(r).tono}>
+                                                {estadoDe(r).texto}
+                                            </Insignia>
+                                        </td>
+                                        <td className="px-4 py-2">{acciones(r)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </EstadoCarga>
                 {meta && meta.total > 0 && (
                     <Paginacion

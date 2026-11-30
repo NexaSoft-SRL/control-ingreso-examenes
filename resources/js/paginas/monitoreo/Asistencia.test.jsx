@@ -159,7 +159,7 @@ describe('Asistencia (docente, /en-curso/aula)', () => {
         expect(dato('Ingresaron')).toHaveTextContent('22');
         expect(dato('Faltan')).toHaveTextContent('28');
         expect(dato('Habilitados')).toHaveTextContent('50');
-        expect(screen.getByRole('link', { name: /En curso/ })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: /Monitoreo del examen/ })).toHaveAttribute(
             'href',
             '/en-curso?examen=1'
         );
@@ -233,14 +233,14 @@ describe('Asistencia (docente, /en-curso/aula)', () => {
         expect(await screen.findByText('Sin resultados')).toBeVisible();
     });
 
-    it('se actualiza sin recargar: vuelve a pedir la lista cada 15 s', async () => {
+    it('se actualiza sin recargar: vuelve a pedir la lista cada 3 s', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         docente();
         await screen.findByText('Apellido23, Nombre');
         expect(consultas()).toHaveLength(1);
 
         alumnos = alumnos.map((e, i) => (i === 22 ? { ...e, ingreso: '16:08:02' } : e));
-        await act(async () => vi.advanceTimersByTimeAsync(15000));
+        await act(async () => vi.advanceTimersByTimeAsync(3000));
 
         expect(consultas()).toHaveLength(2);
         expect(screen.queryByText('Apellido23, Nombre')).toBeNull();
@@ -327,7 +327,7 @@ describe('Asistencia (auxiliar, /mi-aula)', () => {
 
         expect(await screen.findByRole('heading', { name: 'Mi aula · 691E' })).toBeVisible();
         await waitFor(() => expect(dato('Habilitados')).toHaveTextContent('40'));
-        expect(screen.queryByRole('link', { name: /En curso/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Monitoreo del examen/ })).toBeNull();
         expect(screen.queryByRole('group', { name: 'Aula' })).toBeNull();
         expect(screen.getByRole('link', { name: /Controlar/ })).toHaveAttribute(
             'href',

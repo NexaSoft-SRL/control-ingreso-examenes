@@ -32,7 +32,7 @@ import { diaMes, fechaCorta } from '../../utiles/texto';
 import CalendarioAcademico from './CalendarioAcademico';
 
 const FOCO = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600';
-const COLUMNAS = 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,1fr)]';
+const COLUMNAS = 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,1fr)]';
 const POR_PAGINA = 4;
 
 const miles = (n) => Number(n ?? 0).toLocaleString('es-BO');
@@ -438,7 +438,7 @@ export default function Periodo() {
                                 // En escritorio cada dato va en su columna (el estado y la
                                 // acción quedan alineados en todas las filas); en teléfono
                                 // se acomodan en líneas.
-                                className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 md:grid md:grid-cols-[2.25rem_3.5rem_minmax(0,1fr)_7rem_12rem]"
+                                className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 xl:grid xl:grid-cols-[2.25rem_3.5rem_minmax(0,1fr)_7rem_12rem]"
                             >
                                 <span
                                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${FONDO_PERIODO[p.estado] ?? 'bg-slate-100 text-slate-500'}`}
@@ -452,7 +452,7 @@ export default function Periodo() {
                                 <span className="w-14 shrink-0 text-base font-semibold tabular-nums text-slate-900">
                                     {p.codigo}
                                 </span>
-                                <span className="min-w-0 flex-1 basis-32 md:basis-auto">
+                                <span className="min-w-0 flex-1 basis-32 xl:basis-auto">
                                     <span className="block text-sm font-medium text-slate-800">
                                         {[p.tipo, rango(p.fecha_inicio, p.fecha_fin)]
                                             .filter(Boolean)
@@ -462,13 +462,13 @@ export default function Periodo() {
                                         {p.nota}
                                     </span>
                                 </span>
-                                <span className="md:justify-self-start">
+                                <span className="xl:justify-self-start">
                                     <Insignia tono={TONO_PERIODO[p.estado] ?? 'neutro'} punto>
                                         {p.estado}
                                     </Insignia>
                                 </span>
                                 {/* La columna de la acción se reserva aunque no haya botón. */}
-                                <span className="md:flex md:justify-end">
+                                <span className="xl:flex xl:justify-end">
                                     {p.estado === 'Sin fechas' && (
                                         <Boton
                                             type="button"
@@ -561,7 +561,7 @@ export default function Periodo() {
                     filas={4}
                 >
                     <div
-                        className={`hidden gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-medium uppercase tracking-wide text-slate-600 md:grid ${COLUMNAS}`}
+                        className={`hidden gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-medium uppercase tracking-wide text-slate-600 xl:grid ${COLUMNAS}`}
                     >
                         <span>Facultad</span>
                         <span>Oferta</span>

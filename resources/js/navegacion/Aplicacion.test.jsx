@@ -34,7 +34,7 @@ vi.mock('../paginas/examenes/RegistrarExamen', pagina('Registrar examen'));
 vi.mock('../paginas/examenes/CalendarioAulas', pagina('Calendario'));
 vi.mock('../paginas/habilitacion/Habilitacion', pagina('Habilitación'));
 vi.mock('../paginas/docente/CodigosQr', pagina('Códigos QR'));
-vi.mock('../paginas/docente/EnCurso', pagina('En curso'));
+vi.mock('../paginas/docente/EnCurso', pagina('Monitoreo del examen'));
 vi.mock('../paginas/monitoreo/Asistencia', pagina('Asistencia del aula'));
 vi.mock('../paginas/ingreso/PuntoControl', pagina('Punto de control'));
 vi.mock('../paginas/docente/MisGrupos', pagina('Mis grupos'));
@@ -75,7 +75,7 @@ const TITULOS = {
     '/examenes/detalle': 'Examen',
     '/habilitacion': 'Habilitación',
     '/codigos-qr': 'Códigos QR',
-    '/en-curso': 'En curso',
+    '/en-curso': 'Monitoreo del examen',
     '/en-curso/aula': 'Asistencia del aula',
     '/control': 'Punto de control',
     '/ingreso': 'Punto de control',

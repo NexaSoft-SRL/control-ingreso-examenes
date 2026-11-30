@@ -22,7 +22,7 @@ import { usarSesion } from '../../sesion/SesionContexto';
 import { diaMes, plural } from '../../utiles/texto';
 import ProximoTurno from '../ingreso/ProximoTurno';
 
-const INTERVALO = 15000;
+const INTERVALO = 3000;
 const POR_PAGINA = 25;
 const CONTROLAR =
     'inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
@@ -109,7 +109,9 @@ function ListaDelAula({ examen, aula, esDocente, selector }) {
                         : examen.texto
                 }
                 volver={
-                    esDocente ? { a: `/en-curso?examen=${examenId}`, texto: 'En curso' } : undefined
+                    esDocente
+                        ? { a: `/en-curso?examen=${examenId}`, texto: 'Monitoreo del examen' }
+                        : undefined
                 }
                 sinConexion={vivo.sinConexion}
             >
@@ -307,7 +309,7 @@ export default function Asistencia() {
     const esDocente = pathname.startsWith('/en-curso');
     const { datos, cargando, error, recargar } = usarConsulta('/en-curso');
 
-    // Solo lo que se está tomando, como en «En curso»: lo ya rendido se ve en
+    // Solo lo que se está tomando, como en «Monitoreo del examen»: lo ya rendido se ve en
     // los reportes y lo que viene, cuando abra.
     const puestos = puestosDe((datos ?? []).filter((e) => e.abierto));
     const puesto = puestoDe(
@@ -321,7 +323,9 @@ export default function Asistencia() {
             <div className="space-y-5">
                 <Encabezado
                     titulo={esDocente ? 'Asistencia del aula' : 'Mi aula'}
-                    volver={esDocente ? { a: '/en-curso', texto: 'En curso' } : undefined}
+                    volver={
+                        esDocente ? { a: '/en-curso', texto: 'Monitoreo del examen' } : undefined
+                    }
                 />
                 <Tarjeta sinRelleno>
                     <EstadoCarga cargando={cargando} error={error} onReintentar={recargar}>

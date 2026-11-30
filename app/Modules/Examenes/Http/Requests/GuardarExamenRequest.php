@@ -43,6 +43,7 @@ final class GuardarExamenRequest extends FormRequest
             'normas_conservadas.*' => ['integer', 'min:1'],
             'grupos' => ['required', 'array', 'min:1'],
             'grupos.*' => ['integer', 'distinct', 'exists:grupos,id'],
+            'aulas_por_confirmar' => ['nullable', 'boolean'],
             'aulas' => ['nullable', 'array'],
             'aulas.*' => ['array'],
             'aulas.*.aula_id' => ['required', 'integer', 'distinct', 'exists:aulas,id'],
@@ -134,6 +135,7 @@ final class GuardarExamenRequest extends FormRequest
             aulas: $aulas,
             normasMarcadas: $this->enteros($this->validated('normas_marcadas')),
             normasConservadas: is_array($conservadas) ? $this->enteros($conservadas) : null,
+            aulasPorConfirmar: $this->boolean('aulas_por_confirmar'),
         );
     }
 
