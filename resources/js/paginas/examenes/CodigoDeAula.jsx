@@ -129,7 +129,7 @@ export default function CodigoDeAula({ examenId, aula, onCerrar, onAviso, onGene
                         </p>
                         {hay && (
                             <p className="mt-2 text-xs text-slate-500">
-                                Cada acceso se autoriza en «En curso»
+                                Cada acceso se autoriza en «Monitoreo del examen»
                             </p>
                         )}
                         {confirmando && (

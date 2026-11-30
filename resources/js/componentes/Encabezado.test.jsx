@@ -33,7 +33,7 @@ describe('Encabezado', () => {
     });
 
     it('marca la falta de conexión del sondeo', () => {
-        montar(<Encabezado titulo="En curso" sinConexion />);
+        montar(<Encabezado titulo="Monitoreo del examen" sinConexion />);
         expect(screen.getByText('Sin conexión')).toBeInTheDocument();
     });
 });

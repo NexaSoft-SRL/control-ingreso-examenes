@@ -22,7 +22,7 @@ const FOCO =
 const ENLACE = `inline-flex min-h-10 shrink-0 items-center rounded-lg text-sm font-medium hover:underline ${FOCO}`;
 
 // Una fila por examen: fecha, asignatura, estado, los cinco pasos a la vista
-// y una sola acción, el paso siguiente (o «En curso» el día del examen). Toda
+// y una sola acción, el paso siguiente (o «Monitoreo» el día del examen). Toda
 // la tarjeta abre la página del examen, donde están su habilitación, sus
 // códigos QR, la edición y la eliminación.
 function TarjetaExamen({ e, destacado = false, hoy = null }) {
@@ -38,11 +38,13 @@ function TarjetaExamen({ e, destacado = false, hoy = null }) {
     const enCurso = e.es_hoy && !e.rendido && e.aulas.length > 0 && puede('seguimiento_vivo');
     const nombre = e.asignatura.nombre;
     const titulo = `${tipoDe(e)} · ${nombre}`;
-    const hechos = PASOS.filter((p) => e.avance[p.clave] === 'ok').length;
+    const hechos = PASOS.filter((p) => ['ok', 'luego'].includes(e.avance[p.clave])).length;
     const [dia, mes] = diaMes(e.fecha).split(' ');
     const aulas =
         e.aulas.length === 0
-            ? 'Sin aulas'
+            ? e.aulas_por_confirmar
+                ? 'Aulas por confirmar'
+                : 'Sin aulas'
             : e.aulas.length > 3
               ? plural(e.aulas.length, 'aula')
               : e.aulas.join(', ');
@@ -108,7 +110,7 @@ function TarjetaExamen({ e, destacado = false, hoy = null }) {
                                 to={`/en-curso?examen=${e.id}`}
                                 className={`inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 ${FOCO}`}
                             >
-                                <Radio className="h-4 w-4" /> En curso
+                                <Radio className="h-4 w-4" /> Monitoreo del examen
                             </Link>
                         ) : (
                             accion && (
@@ -259,6 +261,90 @@ Invitaciones.propTypes = {
     onAviso: PropTypes.func.isRequired,
 };
 
+// Hoy y mañana: los exámenes propios que todavía no tienen aulas. Si las aulas
+// se confirman el día del examen, el recordatorio es abrirlas ese día.
+function diaSiguiente(fecha) {
+    const d = new Date(`${fecha}T12:00:00`);
+    d.setDate(d.getDate() + 1);
+    return [
+        d.getFullYear(),
+        String(d.getMonth() + 1).padStart(2, '0'),
+        String(d.getDate()).padStart(2, '0'),
+    ].join('-');
+}
+
+export function pendientesDeAulas(examenes, hoy) {
+    if (!hoy) return [];
+    const manana = diaSiguiente(hoy);
+    return examenes
+        .filter(
+            (e) =>
+                e.propio &&
+                !e.rendido &&
+                !e.postergado &&
+                e.aulas.length === 0 &&
+                (e.fecha === hoy || e.fecha === manana)
+        )
+        .map((e) => {
+            const esHoy = e.fecha === hoy;
+            if (e.aulas_por_confirmar) {
+                return esHoy
+                    ? { e, cuando: 'Hoy', accion: { texto: 'Abrir aulas', a: '/control' } }
+                    : {
+                          e,
+                          cuando: 'Mañana',
+                          accion: {
+                              texto: 'Elegir ahora',
+                              a: `/examenes/nuevo?examen=${e.id}&paso=2`,
+                          },
+                      };
+            }
+            return {
+                e,
+                cuando: esHoy ? 'Hoy' : 'Mañana',
+                accion: { texto: 'Elegir aulas', a: `/examenes/nuevo?examen=${e.id}&paso=2` },
+            };
+        });
+}
+
+function RecordatorioDeAulas({ pendientes }) {
+    return (
+        <section aria-label="Aulas pendientes" className="space-y-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Aulas pendientes · {pendientes.length}
+            </h2>
+            {pendientes.map(({ e, cuando, accion }) => (
+                <article
+                    key={e.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3"
+                >
+                    <p className="min-w-0 flex-1 basis-64 break-words text-sm text-slate-900">
+                        <strong className="font-semibold">
+                            {cuando} · {e.hora}
+                        </strong>{' '}
+                        {tipoDe(e)} · {e.asignatura.nombre}
+                        <span className="block text-xs text-slate-700">
+                            {e.aulas_por_confirmar
+                                ? 'Aulas por confirmar el día del examen'
+                                : 'Sin aulas elegidas'}
+                        </span>
+                    </p>
+                    <Link
+                        to={accion.a}
+                        className={`${ENLACE} ml-auto gap-1.5 font-semibold text-primary-700`}
+                    >
+                        {accion.texto} <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </article>
+            ))}
+        </section>
+    );
+}
+
+RecordatorioDeAulas.propTypes = {
+    pendientes: PropTypes.array.isRequired,
+};
+
 // Los exámenes que comparten fecha y hora, juntos y en el orden de la lista.
 function porHora(examenes) {
     const grupos = [];
@@ -382,6 +468,10 @@ export default function Examenes() {
                     <Plus className="h-4 w-4" strokeWidth={2.5} /> Registrar examen
                 </Link>
             </Encabezado>
+
+            {pendientesDeAulas(examenes, meta?.hoy).length > 0 && (
+                <RecordatorioDeAulas pendientes={pendientesDeAulas(examenes, meta?.hoy)} />
+            )}
 
             {(invitaciones.datos ?? []).length > 0 && (
                 <Invitaciones

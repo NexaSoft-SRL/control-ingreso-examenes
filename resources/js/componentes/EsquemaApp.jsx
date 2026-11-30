@@ -4,9 +4,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, LogOut, KeyRound } from 'lucide-react';
 import Escudo, { Marca } from './Escudo';
 import { useAviso } from './Aviso';
+import EstadoSinConexion from './EstadoSinConexion';
 import CambiarContrasena from './CambiarContrasena';
 import { usarSesion } from '../sesion/SesionContexto';
 import usarEnVivo from '../navegacion/usarEnVivo';
+import usarPreparacion from '../sinConexion/usarPreparacion';
 import { vistaDeRuta, vistasDe } from '../navegacion/vistas';
 import usarTituloPestana from '../utiles/usarTituloPestana';
 import { iniciales } from '../utiles/texto';
@@ -17,7 +19,7 @@ const FOCO =
 // «En vivo» junto a la vista que sigue un examen abierto.
 function EnVivo() {
     return (
-        <span className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-semibold text-success-700">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-success-700">
             <span
                 className="h-2 w-2 animate-pulse rounded-full bg-success-600"
                 aria-hidden="true"
@@ -57,7 +59,9 @@ export default function EsquemaApp({ children }) {
     const [aviso, avisar] = useAviso();
     const location = useLocation();
     const navegar = useNavigate();
-    const { usuario: cuenta, salir } = usarSesion();
+    const { usuario: cuenta, salir, puede } = usarSesion();
+    // Las aulas de hoy quedan guardadas en segundo plano para trabajar sin conexión.
+    const preparacion = usarPreparacion(Boolean(cuenta) && puede('punto_control'));
     const todas = vistasDe(cuenta);
     const vistas = todas.filter((v) => !v.oculta);
     const actual = vistaDeRuta(todas, location.pathname);
@@ -172,7 +176,7 @@ export default function EsquemaApp({ children }) {
                                                     className="h-[18px] w-[18px] shrink-0"
                                                     strokeWidth={2}
                                                 />
-                                                {v.titulo}
+                                                <span className="min-w-0">{v.titulo}</span>
                                                 {viva(v) && <EnVivo />}
                                             </Link>
                                         </li>
@@ -188,7 +192,8 @@ export default function EsquemaApp({ children }) {
                     <Escudo className="h-9" />
                     {usuario}
                 </div>
-                <div className="flex shrink-0 items-center">
+                <div className="flex shrink-0 items-center gap-1">
+                    <EstadoSinConexion preparacion={preparacion} compacto />
                     {botonClave('h-11 w-11', false)}
                     {botonSalir('h-11 w-11', false)}
                 </div>
@@ -201,6 +206,7 @@ export default function EsquemaApp({ children }) {
                     <p className="mr-auto hidden text-sm font-medium text-umss-marino lg:block">
                         Sistema Institucional de Verificación
                     </p>
+                    <EstadoSinConexion preparacion={preparacion} />
                     {usuario}
                     <span className="h-8 w-px bg-slate-200" aria-hidden="true" />
                     {botonClave('h-10 px-3', true)}

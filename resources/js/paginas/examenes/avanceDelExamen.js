@@ -17,7 +17,12 @@ export const PASOS = [
         clave: 'aulas',
         Icono: DoorOpen,
         texto: 'Aulas',
-        detalle: (e) => (e.aulas.length ? e.aulas.join(', ') : 'Sin elegir'),
+        detalle: (e) =>
+            e.aulas.length
+                ? e.aulas.join(', ')
+                : e.aulas_por_confirmar
+                  ? 'El día del examen'
+                  : 'Sin elegir',
     },
     {
         clave: 'auxiliares',
@@ -25,7 +30,9 @@ export const PASOS = [
         texto: 'Quién atiende',
         detalle: (e) =>
             e.aulas.length === 0
-                ? 'Pendiente'
+                ? e.aulas_por_confirmar
+                    ? 'Al abrir las aulas'
+                    : 'Pendiente'
                 : e.avance?.auxiliares === 'ahora'
                   ? 'Más de 2 aulas por persona'
                   : e.auxiliares
@@ -59,8 +66,19 @@ export const PASOS = [
 // Un examen ya rendido (o de un día pasado) no tiene pasos pendientes: lo que
 // queda es ver su reporte.
 export const yaPaso = (e, hoy = null) => Boolean(e.rendido) || Boolean(hoy && e.fecha < hoy);
-export const estadoDe = (e, hoy = null) => (yaPaso(e, hoy) ? 'Rendido' : e.estado);
-export const pendiente = (e, hoy = null) => !yaPaso(e, hoy) && e.estado !== 'Listo';
+// Postergado y sin registro piden una decisión: no son un examen más rendido.
+export const estadoDe = (e, hoy = null) =>
+    e.postergado
+        ? 'Postergado'
+        : e.sin_registro
+          ? 'Sin registro'
+          : yaPaso(e, hoy)
+            ? 'Rendido'
+            : e.estado;
+export const pendiente = (e, hoy = null) =>
+    Boolean(e.postergado || e.sin_registro) || (!yaPaso(e, hoy) && e.estado !== 'Listo');
+// Se puede postergar mientras nadie haya ingresado.
+export const sePuedePostergar = (e) => Boolean(e.propio && !e.con_ingresos && !e.postergado);
 export const tipoDe = (e) => e.tipo_texto ?? e.tipo;
 
 // A dónde lleva la acción siguiente. Las aulas solo las elige quien registró
@@ -71,6 +89,15 @@ export function accionDe(
     puedeEmitir,
     { hoy = null, puedeReportes = false } = {}
 ) {
+    // Postergado: a reprogramar. Sin registro: a decidir qué pasó.
+    if (e.postergado) {
+        return e.propio
+            ? { texto: 'Reprogramar', a: `/examenes/nuevo?examen=${e.id}&paso=0` }
+            : null;
+    }
+    if (e.sin_registro) {
+        return e.propio ? { texto: 'Resolver', a: rutaDelExamen(e.id) } : null;
+    }
     if (yaPaso(e, hoy)) {
         return puedeReportes ? { texto: 'Ver reporte', a: `/mis-reportes?examen=${e.id}` } : null;
     }
@@ -80,6 +107,10 @@ export function accionDe(
             texto: 'Elegir aulas',
             a: `/examenes/nuevo?examen=${e.id}&paso=${e.accion.paso ?? 2}`,
         };
+    }
+    // El día del examen, las aulas se abren en el Punto de control.
+    if (clave === 'abrir_aulas') {
+        return e.es_hoy ? { texto: 'Abrir aulas', a: '/control' } : null;
     }
     if (clave === 'quien_atiende' && e.propio) {
         return {
@@ -130,6 +161,12 @@ export const FORMA_EXAMEN = PropTypes.shape({
     con_ingresos: PropTypes.bool,
     con_incidencias: PropTypes.bool,
     codigos_aula: PropTypes.number,
+    aulas_por_confirmar: PropTypes.bool,
+    postergado: PropTypes.bool,
+    motivo_postergacion: PropTypes.string,
+    sin_registro: PropTypes.bool,
+    cierre_automatico: PropTypes.bool,
+    extendido_minutos: PropTypes.number,
 });
 
 // Los pasos del asistente de un examen: los del registro, por su posición
@@ -140,7 +177,7 @@ const PASO_DE_AVANCE = { grupos: 1, aulas: 2, auxiliares: 3, habilitacion: 'habi
 // El primer paso que falta (o «Listo», el 4, si no falta ninguno).
 export function primerPasoPendiente(examen) {
     for (const [clave, paso] of Object.entries(PASO_DE_AVANCE)) {
-        if (examen.avance?.[clave] !== 'ok') return paso;
+        if (!['ok', 'luego'].includes(examen.avance?.[clave])) return paso;
     }
     return 4;
 }

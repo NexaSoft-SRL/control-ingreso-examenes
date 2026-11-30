@@ -13,7 +13,7 @@ import Tarjeta from '../../componentes/Tarjeta';
 
 // Con el examen abierto se pregunta seguido: quien pidió entrar con código
 // espera en la puerta.
-const INTERVALO = 5000;
+const INTERVALO = 3000;
 
 const ROL = { encargado: 'A cargo', apoyo: 'Apoyo', otro: 'En la puerta' };
 const sinPunto = (texto) => String(texto ?? '').replace(/\.$/, '');
@@ -35,7 +35,7 @@ function EnLinea({ visto }) {
 
 EnLinea.propTypes = { visto: PropTypes.string };
 
-// El panel en vivo del docente, en «En curso»: quién controla cada aula, los
+// El panel en vivo del docente, en «Monitoreo»: quién controla cada aula, los
 // accesos con código que esperan su autorización y los cambios de aula de
 // personas y de estudiantes. Todo lo que cambia queda en la bitácora.
 export default function ControlDelExamen({ examenId, abierto, onCambio }) {

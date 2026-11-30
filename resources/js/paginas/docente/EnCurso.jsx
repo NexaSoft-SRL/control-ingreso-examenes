@@ -44,7 +44,7 @@ import ControlDelExamen from './ControlDelExamen';
 import EnCursoAulas, { avanceDe, faltanEn } from './EnCursoAulas';
 import Llegadas from './Llegadas';
 
-const INTERVALO = 10000;
+const INTERVALO = 3000;
 // Con más aulas que estas, las tarjetas pasan a una rejilla compacta.
 const MAXIMO_TARJETAS = 6;
 
@@ -202,6 +202,17 @@ function Tablero({ examen, examenes, elegir, onFinalizado }) {
         }
     };
 
+    const extender = async (minutos) => {
+        try {
+            await api.post(`/examenes/${examen.id}/extender`, { minutos });
+            avisar(`Extendido ${minutos} min`);
+        } catch (fallo) {
+            avisar(mensajeDe(fallo, 'No se pudo extender'), 'error');
+        } finally {
+            vivo.recargar();
+        }
+    };
+
     const reanudar = async () => {
         try {
             await api.post(`/examenes/${examen.id}/reanudar`);
@@ -215,7 +226,7 @@ function Tablero({ examen, examenes, elegir, onFinalizado }) {
     return (
         <>
             <Encabezado
-                titulo="En curso"
+                titulo="Monitoreo del examen"
                 subtitulo={`${cuerpo?.examen.tipo ?? examen.tipo_texto} · ${cuerpo?.examen.asignatura ?? examen.asignatura}`}
                 sinConexion={vivo.sinConexion}
             >
@@ -296,15 +307,23 @@ function Tablero({ examen, examenes, elegir, onFinalizado }) {
                 </p>
             )}
 
-            {finalizable && excedido && !suspendido && (
-                <p
+            {finalizable && (excedido || cuerpo?.por_terminar) && !suspendido && (
+                <div
                     role="status"
-                    className="flex items-center gap-2 rounded-lg bg-warning-50 px-4 py-3 text-sm font-medium text-warning-800"
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-sm font-medium ${excedido ? 'bg-warning-50 text-warning-800' : 'bg-slate-100 text-slate-700'}`}
                 >
                     <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Pasó la hora prevista de término ({cuerpo.fin}). La puerta sigue abierta hasta
-                    que finalice el examen.
-                </p>
+                    <span className="min-w-0 flex-1">
+                        {excedido
+                            ? `Pasó la hora de término (${cuerpo.fin})`
+                            : `Termina a las ${cuerpo.fin}`}
+                        {cuerpo?.cierre_automatico &&
+                            ` · se cierra solo a las ${cuerpo.cierre_automatico}`}
+                    </span>
+                    <Boton type="button" variante="secundario" onClick={() => extender(30)}>
+                        Extender 30 min
+                    </Boton>
+                </div>
             )}
 
             <Dialogo
@@ -607,6 +626,8 @@ export default function EnCurso() {
     const examenes = useMemo(() => (datos ?? []).map(comoExamen).filter((e) => e.abierto), [datos]);
     const [examen, elegir] = usarExamen(examenes);
     const [aviso, avisar] = useAviso();
+    // Los exámenes de hoy que esperan que se abran sus aulas.
+    const porAbrir = usarConsulta('/examenes/por-abrir').datos ?? [];
     // Al finalizar, el examen deja «En curso»: se relee la lista.
     const finalizado = (texto) => {
         avisar(texto);
@@ -616,7 +637,7 @@ export default function EnCurso() {
     if (!examen) {
         return (
             <div className="space-y-6">
-                <Encabezado titulo="En curso" />
+                <Encabezado titulo="Monitoreo del examen" />
                 <Tarjeta sinRelleno>
                     <EstadoCarga cargando={cargando} error={error} onReintentar={recargar}>
                         <SinActividad
@@ -627,6 +648,25 @@ export default function EnCurso() {
                         />
                     </EstadoCarga>
                 </Tarjeta>
+                {porAbrir.length > 0 && (
+                    <Tarjeta titulo="Aulas por abrir" icono={DoorOpen}>
+                        <ul className="divide-y divide-slate-100">
+                            {porAbrir.map((x) => (
+                                <li key={x.id} className="flex items-center gap-3 py-2">
+                                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">
+                                        {x.tipo} · {x.asignatura} · {x.hora}
+                                    </span>
+                                    <Link
+                                        to="/control"
+                                        className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
+                                    >
+                                        Abrir aulas
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </Tarjeta>
+                )}
                 {aviso}
             </div>
         );

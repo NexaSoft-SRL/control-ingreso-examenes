@@ -836,7 +836,7 @@ describe('Periodo', () => {
         expect(periodo.className).toContain('flex-wrap');
         const fcyt = fila('Ciencias y Tecnología');
         expect(fcyt.className).toContain('grid');
-        expect(fcyt.className).toMatch(/md:grid-cols-/);
+        expect(fcyt.className).toMatch(/xl:grid-cols-/);
         expect(fcyt.className).not.toMatch(/(^| )grid-cols-/);
         // El botón único va en la cabecera, que baja de línea si no cabe.
         const boton = screen.getByRole('button', { name: 'Importar todas' });

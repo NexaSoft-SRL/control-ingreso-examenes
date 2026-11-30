@@ -12,6 +12,12 @@ const ENLACE =
 // Asignados a esta aula que no entraron por ninguna puerta (el servidor
 // lo da en `faltan`): la misma cifra que la lista del aula.
 export const faltanEn = (aula) => aula.faltan ?? Math.max(aula.asignados - aula.ingresados, 0);
+// Sin asignados (las aulas por confirmar) solo se cuenta quién entró por esa puerta.
+const conAsignados = (aula) => aula.asignados > 0;
+const ingresadosDe = (aula) =>
+    conAsignados(aula)
+        ? `${aula.ingresados} de ${aula.asignados}`
+        : plural(aula.ingresados, 'ingresó', 'ingresaron');
 export const avanceDe = (aula) =>
     aula.asignados ? Math.min(Math.round((aula.ingresados / aula.asignados) * 100), 100) : 0;
 
@@ -93,7 +99,7 @@ export default function EnCursoAulas({ aulas, examenId, denso, abierto, conContr
                                     Aula {a.nombre}
                                 </h2>
                                 <span className="shrink-0 text-sm font-medium tabular-nums text-slate-700">
-                                    {a.ingresados} de {a.asignados}
+                                    {ingresadosDe(a)}
                                 </span>
                             </div>
                             <Barra aula={a} className="mt-2 h-1.5" />
@@ -107,7 +113,7 @@ export default function EnCursoAulas({ aulas, examenId, denso, abierto, conContr
                                     </span>
                                 )}
                                 {[
-                                    `Faltan ${faltanEn(a)}`,
+                                    conAsignados(a) && `Faltan ${faltanEn(a)}`,
                                     crucesDe(a),
                                     a.ultimo_ingreso && `Último ${horaDe(a.ultimo_ingreso)}`,
                                     a.encargado?.es_docente ? 'Docente' : 'Auxiliar',
@@ -209,8 +215,8 @@ export default function EnCursoAulas({ aulas, examenId, denso, abierto, conContr
                             <Barra aula={a} className="h-2 min-w-24 flex-1" />
                             <span className="shrink-0 text-sm font-medium tabular-nums text-slate-700">
                                 {[
-                                    `${a.ingresados} de ${a.asignados}`,
-                                    `Faltan ${faltanEn(a)}`,
+                                    ingresadosDe(a),
+                                    conAsignados(a) && `Faltan ${faltanEn(a)}`,
                                     crucesDe(a),
                                 ]
                                     .filter(Boolean)

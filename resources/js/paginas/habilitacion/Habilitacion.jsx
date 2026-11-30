@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useState } from 'react';
 import {
+    CalendarClock,
     CheckCircle2,
     CircleCheck,
     CircleX,
@@ -123,7 +124,7 @@ FotoInscrito.propTypes = {
 // La lista de un examen: cifras, distribución por aula, filtros, selección
 // y lotes. Se monta de nuevo con cada examen (`key`), así el cambio de
 // examen limpia la selección, los filtros, la búsqueda y el motivo.
-export function ListaDelExamen({ examenId, onCifras }) {
+export function ListaDelExamen({ examenId, onCifras, aulasPorConfirmar = false }) {
     const ruta = `/examenes/${examenId}/habilitaciones`;
     const lista = usarPaginaServidor({ porPagina: POR_PAGINA, filtros: SIN_FILTROS });
     const { datos, meta, cargando, error, recargar } = usarConsulta(ruta, {
@@ -191,6 +192,7 @@ export function ListaDelExamen({ examenId, onCifras }) {
 
     const cifras = meta?.cifras ?? {};
     const aulas = meta?.por_aula ?? [];
+    const sinAulasAun = aulasPorConfirmar && aulas.length === 0;
     const grupos = meta?.grupos ?? [];
     const condiciones = meta?.condiciones ?? {};
     const { grupo, aula, condicion } = lista.filtros;
@@ -386,13 +388,15 @@ export function ListaDelExamen({ examenId, onCifras }) {
                                 Primero habilite estudiantes
                             </span>
                         )}
-                        <Boton
-                            variante="secundario"
-                            disabled={aulas.length === 0 || !cifras.habilitados || enviando}
-                            onClick={repartir}
-                        >
-                            <Shuffle className="h-4 w-4" /> Repartir por aula
-                        </Boton>
+                        {!sinAulasAun && (
+                            <Boton
+                                variante="secundario"
+                                disabled={aulas.length === 0 || !cifras.habilitados || enviando}
+                                onClick={repartir}
+                            >
+                                <Shuffle className="h-4 w-4" /> Repartir por aula
+                            </Boton>
+                        )}
                     </>
                 }
             >
@@ -423,6 +427,11 @@ export function ListaDelExamen({ examenId, onCifras }) {
                             );
                         })}
                     </ul>
+                ) : sinAulasAun ? (
+                    <p className="flex items-center justify-center gap-2 py-4 text-sm font-medium text-slate-700">
+                        <CalendarClock className="h-4 w-4 text-primary-700" aria-hidden="true" />
+                        Se asignan en la puerta el día del examen
+                    </p>
                 ) : (
                     <div className="space-y-2 py-4 text-center">
                         <p className="text-sm text-slate-600">Sin aulas</p>
@@ -765,6 +774,7 @@ export function ListaDelExamen({ examenId, onCifras }) {
 ListaDelExamen.propTypes = {
     examenId: PropTypes.number.isRequired,
     onCifras: PropTypes.func.isRequired,
+    aulasPorConfirmar: PropTypes.bool,
 };
 
 // Habilitación y distribución del examen elegido (`?examen=`).
@@ -806,7 +816,12 @@ export default function Habilitacion() {
             {examen ? (
                 <>
                     <SelectorExamen valor={examen.id} onCambiar={elegir} examenes={examenes} />
-                    <ListaDelExamen key={examen.id} examenId={examen.id} onCifras={anotar} />
+                    <ListaDelExamen
+                        key={examen.id}
+                        examenId={examen.id}
+                        onCifras={anotar}
+                        aulasPorConfirmar={Boolean(examen.aulas_por_confirmar)}
+                    />
                 </>
             ) : (
                 <Tarjeta sinRelleno>

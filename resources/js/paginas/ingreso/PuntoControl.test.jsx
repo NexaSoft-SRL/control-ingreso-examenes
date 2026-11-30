@@ -1122,4 +1122,110 @@ describe('Punto de control', () => {
             expect(cola(31)).toHaveLength(0);
         });
     });
+
+    describe('aulas por confirmar el día del examen', () => {
+        const POR_ABRIR = [
+            {
+                id: 1,
+                asignatura: 'Introducción a la Programación',
+                tipo: 'Segundo parcial',
+                hora: '10:00',
+                duracion: 120,
+                aulas: 0,
+                habilitados: 26,
+                ingresaron: 0,
+            },
+        ];
+        const DISPONIBLES = [
+            {
+                id: 31,
+                nombre: '691A',
+                edificio: 'Edificio Académico 2',
+                piso: '1° Piso',
+                libre: true,
+                sugerida: true,
+                abierta: false,
+                motivo: null,
+            },
+            {
+                id: 68,
+                nombre: '617',
+                edificio: 'Aula 617-617C',
+                piso: null,
+                libre: false,
+                sugerida: false,
+                abierta: false,
+                motivo: 'Clase de Cálculo I',
+            },
+        ];
+
+        it('sin aulas abiertas pregunta dónde se toma y abre la elegida', async () => {
+            simularApi(api, {
+                ...rutas,
+                'GET /puerta/aulas': { data: [], hoy: '2026-10-12', acceso: null },
+                'GET /examenes/por-abrir': { data: POR_ABRIR },
+                'GET /examenes/1/aulas-disponibles': { data: DISPONIBLES },
+                'POST /examenes/1/aulas': { message: 'Aula abierta.', aula_id: 31 },
+            });
+            montar();
+
+            expect(await screen.findByText('¿Dónde vas a tomar?')).toBeInTheDocument();
+            expect(
+                screen.getByText(/Segundo parcial · Introducción a la Programación · 10:00/)
+            ).toBeInTheDocument();
+            // Por omisión solo las libres: la ocupada no se ofrece.
+            expect(screen.queryByText('Aula 617')).not.toBeInTheDocument();
+            expect(await screen.findByText('Sugerida')).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', { name: /Aula 691A/ }));
+
+            await waitFor(() =>
+                expect(api.post).toHaveBeenCalledWith('/examenes/1/aulas', { aula_id: 31 })
+            );
+        });
+
+        it('las ocupadas se ven en «Todas» con su motivo', async () => {
+            simularApi(api, {
+                ...rutas,
+                'GET /puerta/aulas': { data: [], hoy: '2026-10-12', acceso: null },
+                'GET /examenes/por-abrir': { data: POR_ABRIR },
+                'GET /examenes/1/aulas-disponibles': { data: DISPONIBLES },
+            });
+            montar();
+            await screen.findByText('¿Dónde vas a tomar?');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Todas' }));
+
+            expect(await screen.findByText('Clase de Cálculo I')).toBeInTheDocument();
+            expect(screen.getByText('Ocupada')).toBeInTheDocument();
+        });
+
+        it('en el aula, «Abrir otra aula» está en el cambio de aula', async () => {
+            simularApi(api, {
+                ...rutas,
+                'GET /examenes/por-abrir': { data: [{ ...POR_ABRIR[0], aulas: 1 }] },
+                'GET /examenes/1/aulas-disponibles': { data: DISPONIBLES },
+            });
+            montar();
+            await cargada();
+
+            expect(screen.getByText('Estás en')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }));
+            fireEvent.click(await screen.findByRole('button', { name: /Abrir otra aula/ }));
+
+            expect(await screen.findByRole('button', { name: /Aula 691A/ })).toBeInTheDocument();
+        });
+
+        it('sin exámenes por abrir no ofrece abrir aulas', async () => {
+            simularApi(api, { ...rutas, 'GET /examenes/por-abrir': { data: [] } });
+            montar();
+            await cargada();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }));
+            await screen.findByRole('dialog');
+            expect(
+                screen.queryByRole('button', { name: /Abrir otra aula/ })
+            ).not.toBeInTheDocument();
+        });
+    });
 });

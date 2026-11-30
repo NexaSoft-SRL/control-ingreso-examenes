@@ -235,56 +235,58 @@ export default function InscritosDelGrupo({
                                 </li>
                             ))}
                         </ul>
-                        <table className="hidden w-full text-left text-sm sm:table">
-                            <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
-                                <tr>
-                                    {['Código SIS', 'Estudiante', 'Foto'].map((t) => (
-                                        <th
-                                            key={t}
-                                            scope="col"
-                                            className="px-4 py-3 font-medium first:pl-5"
-                                        >
-                                            {t}
+                        <div className="hidden overflow-x-auto sm:block">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                                    <tr>
+                                        {['Código SIS', 'Estudiante', 'Foto'].map((t) => (
+                                            <th
+                                                key={t}
+                                                scope="col"
+                                                className="px-4 py-3 font-medium first:pl-5"
+                                            >
+                                                {t}
+                                            </th>
+                                        ))}
+                                        <th scope="col" className="w-14 px-4 py-3">
+                                            <span className="sr-only">Acciones</span>
                                         </th>
-                                    ))}
-                                    <th scope="col" className="w-14 px-4 py-3">
-                                        <span className="sr-only">Acciones</span>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-200">
-                                {inscritos.map((e) => (
-                                    <tr key={e.id} className="hover:bg-slate-50">
-                                        <td className="px-4 py-3 pl-5 font-mono text-xs text-slate-700">
-                                            {e.codigo}
-                                        </td>
-                                        <td className="px-4 py-2.5">
-                                            <span className="block font-medium text-slate-800">
-                                                {e.nombre}
-                                            </span>
-                                            <span className="block text-xs text-slate-500">
-                                                {ci(e)} · {origenDe(e.origen)}
-                                            </span>
-                                        </td>
-                                        <td className="px-4 py-2.5">
-                                            <BotonFoto estudiante={e} onAbrir={setConFoto} />
-                                        </td>
-                                        <td className="py-1 pr-3">
-                                            <span className="flex justify-end">
-                                                <BotonEditar
-                                                    estudiante={e}
-                                                    onEditar={setEditando}
-                                                />
-                                                <BotonQuitar
-                                                    estudiante={e}
-                                                    onQuitar={setQuitando}
-                                                />
-                                            </span>
-                                        </td>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-slate-200">
+                                    {inscritos.map((e) => (
+                                        <tr key={e.id} className="hover:bg-slate-50">
+                                            <td className="px-4 py-3 pl-5 font-mono text-xs text-slate-700">
+                                                {e.codigo}
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                                <span className="block font-medium text-slate-800">
+                                                    {e.nombre}
+                                                </span>
+                                                <span className="block text-xs text-slate-500">
+                                                    {ci(e)} · {origenDe(e.origen)}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                                <BotonFoto estudiante={e} onAbrir={setConFoto} />
+                                            </td>
+                                            <td className="py-1 pr-3">
+                                                <span className="flex justify-end">
+                                                    <BotonEditar
+                                                        estudiante={e}
+                                                        onEditar={setEditando}
+                                                    />
+                                                    <BotonQuitar
+                                                        estudiante={e}
+                                                        onQuitar={setQuitando}
+                                                    />
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </EstadoCarga>
                     {!error && !cargando && (
                         <Paginacion

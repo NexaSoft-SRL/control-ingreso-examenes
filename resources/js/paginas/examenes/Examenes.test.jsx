@@ -374,11 +374,11 @@ describe('Examenes · pasos y acción siguiente', () => {
         expect(within(lista).getAllByRole('link', { name: 'Códigos QR' })).toHaveLength(1);
     });
 
-    it('el examen de hoy tiene una sola acción: «En curso»', async () => {
+    it('el examen de hoy tiene una sola acción: «Monitoreo del examen»', async () => {
         montar();
         const fila = await tarjeta('Primer parcial · Introducción a la Programación');
 
-        expect(within(fila).getByRole('link', { name: /En curso/ })).toHaveAttribute(
+        expect(within(fila).getByRole('link', { name: /Monitoreo del examen/ })).toHaveAttribute(
             'href',
             '/en-curso?examen=1'
         );
@@ -387,14 +387,16 @@ describe('Examenes · pasos y acción siguiente', () => {
         ).not.toBeInTheDocument();
 
         const otra = await tarjeta('Segundo parcial · Taller de Ingeniería de Software');
-        expect(within(otra).queryByRole('link', { name: /En curso/ })).not.toBeInTheDocument();
+        expect(
+            within(otra).queryByRole('link', { name: /Monitoreo del examen/ })
+        ).not.toBeInTheDocument();
         expect(within(otra).getByRole('link', { name: /Habilitar/ })).toHaveAttribute(
             'href',
             '/examenes/detalle?examen=5&pestana=habilitacion'
         );
     });
 
-    it('el examen de hoy ya rendido o sin aulas no ofrece «En curso»', async () => {
+    it('el examen de hoy ya rendido o sin aulas no ofrece «Monitoreo del examen»', async () => {
         examenes = [
             { ...CON_QR, rendido: true },
             { ...SIN_AULAS, es_hoy: true, fecha: '2026-10-09' },
@@ -402,7 +404,9 @@ describe('Examenes · pasos y acción siguiente', () => {
         montar();
         await tarjeta('Primer parcial · Introducción a la Programación');
 
-        expect(screen.queryByRole('link', { name: /En curso/ })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: /Monitoreo del examen/ })
+        ).not.toBeInTheDocument();
         // Ya rendido: no quedan pasos, queda su reporte.
         const rendido = await tarjeta('Primer parcial · Introducción a la Programación');
         expect(within(rendido).getByText('Rendido')).toBeInTheDocument();
@@ -428,7 +432,9 @@ describe('Examenes · pasos y acción siguiente', () => {
         montar(usuarioDePrueba('Docente', { permisos: ['examenes', 'habilitacion'] }));
         const fila = await tarjeta('Primer parcial · Introducción a la Programación');
 
-        expect(within(fila).queryByRole('link', { name: /En curso/ })).not.toBeInTheDocument();
+        expect(
+            within(fila).queryByRole('link', { name: /Monitoreo del examen/ })
+        ).not.toBeInTheDocument();
         expect(within(fila).queryByRole('link', { name: /QR|códigos/i })).not.toBeInTheDocument();
         // Queda el título, que abre el examen.
         expect(within(fila).getAllByRole('link')).toHaveLength(1);
@@ -506,5 +512,94 @@ describe('Examenes · pasos y acción siguiente', () => {
 
         const ajeno = await tarjeta('Primer parcial · Taller de Ingeniería de Software');
         expect(within(ajeno).getByText(/Rodriguez Bilbao Erika Patricia/)).toBeInTheDocument();
+    });
+
+    describe('recordatorio de aulas y exámenes que no se tomaron', () => {
+        it('recuerda las aulas de lo que es hoy o mañana y no tiene aulas', async () => {
+            hoy = '2026-11-22';
+            examenes = [SIN_AULAS, POR_HABILITAR];
+            montar();
+
+            const aviso = await screen.findByRole('region', { name: 'Aulas pendientes' });
+            expect(within(aviso).getByText(/Mañana · 14:15/)).toBeInTheDocument();
+            expect(within(aviso).getByText('Sin aulas elegidas')).toBeInTheDocument();
+            expect(within(aviso).getByRole('link', { name: /Elegir aulas/ })).toHaveAttribute(
+                'href',
+                '/examenes/nuevo?examen=4&paso=2'
+            );
+        });
+
+        it('con las aulas por confirmar, el día del examen lleva a abrirlas', async () => {
+            hoy = '2026-11-23';
+            examenes = [{ ...SIN_AULAS, aulas_por_confirmar: true }];
+            montar();
+
+            const aviso = await screen.findByRole('region', { name: 'Aulas pendientes' });
+            expect(
+                within(aviso).getByText('Aulas por confirmar el día del examen')
+            ).toBeInTheDocument();
+            expect(within(aviso).getByRole('link', { name: /Abrir aulas/ })).toHaveAttribute(
+                'href',
+                '/control'
+            );
+        });
+
+        it('lejos del examen no molesta', async () => {
+            hoy = '2026-10-09';
+            examenes = [SIN_AULAS];
+            montar();
+            await screen.findByRole('heading', {
+                name: 'Segundo parcial · Introducción a la Programación',
+            });
+
+            expect(
+                screen.queryByRole('region', { name: 'Aulas pendientes' })
+            ).not.toBeInTheDocument();
+        });
+
+        it('un examen sin ingresos pasado su día figura «Sin registro» y lleva a resolverlo', async () => {
+            examenes = [
+                examen({
+                    id: 9,
+                    asignatura: TALLER,
+                    fecha: '2026-10-08',
+                    aulas: ['INFLAB'],
+                    rendido: true,
+                    sin_registro: true,
+                    estado: 'Sin registro',
+                    accion: { clave: 'resolver', paso: null },
+                }),
+            ];
+            montar();
+
+            const fila = await tarjeta('Primer parcial · Taller de Ingeniería de Software');
+            expect(within(fila).getByText('Sin registro')).toBeInTheDocument();
+            expect(within(fila).getByRole('link', { name: /Resolver/ })).toHaveAttribute(
+                'href',
+                '/examenes/detalle?examen=9'
+            );
+        });
+
+        it('un postergado dice «Postergado» y ofrece reprogramar', async () => {
+            examenes = [
+                examen({
+                    id: 9,
+                    asignatura: TALLER,
+                    fecha: '2026-10-08',
+                    postergado: true,
+                    motivo_postergacion: 'Feriado',
+                    estado: 'Postergado',
+                    accion: { clave: 'reprogramar', paso: null },
+                }),
+            ];
+            montar();
+
+            const fila = await tarjeta('Primer parcial · Taller de Ingeniería de Software');
+            expect(within(fila).getByText('Postergado')).toBeInTheDocument();
+            expect(within(fila).getByRole('link', { name: /Reprogramar/ })).toHaveAttribute(
+                'href',
+                '/examenes/nuevo?examen=9&paso=0'
+            );
+        });
     });
 });

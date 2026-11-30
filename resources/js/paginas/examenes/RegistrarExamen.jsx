@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
     ArrowRight,
     Building2,
+    CalendarClock,
     CalendarDays,
     CheckCircle2,
     ChevronDown,
@@ -44,6 +45,7 @@ import Pasos from '../../componentes/Pasos';
 import Seleccion from '../../componentes/Seleccion';
 import IconoAsignatura from '../../componentes/IconoAsignatura';
 import SelectorAsignatura, { Detalle } from '../../componentes/SelectorAsignatura';
+import Chips from '../../componentes/Chips';
 import Tarjeta from '../../componentes/Tarjeta';
 import { usarSesion } from '../../sesion/SesionContexto';
 import { CodigosDelExamen } from '../docente/CodigosQr';
@@ -142,6 +144,29 @@ function ubicacionDe(aula, facultad) {
     return aula.facultad && aula.facultad !== facultad ? `${lugar} · ${aula.facultad}` : lugar;
 }
 
+const MODOS_DE_AULAS = [
+    { valor: false, etiqueta: 'Elegir ahora' },
+    { valor: true, etiqueta: 'Confirmar el día del examen' },
+];
+
+// Las aulas se eligen al registrar o se confirman el día del examen, en el
+// Punto de control, con las que estén libres a esa hora.
+function ModoDeAulas({ porConfirmar, onCambiar }) {
+    return (
+        <Chips
+            etiqueta="Cuándo se definen las aulas"
+            opciones={MODOS_DE_AULAS}
+            valor={porConfirmar}
+            onCambiar={onCambiar}
+        />
+    );
+}
+
+ModoDeAulas.propTypes = {
+    porConfirmar: PropTypes.bool.isRequired,
+    onCambiar: PropTypes.func.isRequired,
+};
+
 const FORMA_GRUPO = PropTypes.shape({
     id: PropTypes.number.isRequired,
     codigo: PropTypes.string.isRequired,
@@ -163,6 +188,7 @@ const FORMA_DETALLE = PropTypes.shape({
     hora: PropTypes.string.isRequired,
     duracion: PropTypes.number.isRequired,
     inscritos: PropTypes.number,
+    aulas_por_confirmar: PropTypes.bool,
     estado: PropTypes.string,
     propio: PropTypes.bool,
     con_ingresos: PropTypes.bool,
@@ -700,7 +726,9 @@ function Resumen({ examen, recien = false, onAviso, onElegirAulas, onHabilitar, 
                         <span className="min-w-0 break-words">
                             {aulas.length > 0
                                 ? `${plural(aulas.length, 'aula')}: ${aulas.map((a) => a.nombre).join(', ')}`
-                                : 'Sin aulas'}
+                                : examen.aulas_por_confirmar
+                                  ? 'Aulas por confirmar el día del examen'
+                                  : 'Sin aulas'}
                         </span>
                     </p>
                     {aulas.length > 0 && (
@@ -823,24 +851,28 @@ function Resumen({ examen, recien = false, onAviso, onElegirAulas, onHabilitar, 
                         Otro examen a la misma hora
                     </Link>
                 )}
-                {aulas.length === 0 && onElegirAulas && (
+                {aulas.length === 0 && !examen.aulas_por_confirmar && onElegirAulas && (
                     <Boton type="button" onClick={onElegirAulas}>
                         Elegir aulas <ArrowRight className="h-4 w-4" />
                     </Boton>
                 )}
-                {aulas.length > 0 && puede('habilitacion') && onHabilitar && (
-                    <Boton type="button" onClick={onHabilitar}>
-                        Continuar: Habilitar <ArrowRight className="h-4 w-4" />
-                    </Boton>
-                )}
-                {aulas.length > 0 && puede('habilitacion') && !onHabilitar && (
-                    <Link
-                        to={rutaDelExamen(examen.id, 'habilitacion')}
-                        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 ${FOCO}`}
-                    >
-                        Habilitar estudiantes <ArrowRight className="h-4 w-4" />
-                    </Link>
-                )}
+                {(aulas.length > 0 || examen.aulas_por_confirmar) &&
+                    puede('habilitacion') &&
+                    onHabilitar && (
+                        <Boton type="button" onClick={onHabilitar}>
+                            Continuar: Habilitar <ArrowRight className="h-4 w-4" />
+                        </Boton>
+                    )}
+                {(aulas.length > 0 || examen.aulas_por_confirmar) &&
+                    puede('habilitacion') &&
+                    !onHabilitar && (
+                        <Link
+                            to={rutaDelExamen(examen.id, 'habilitacion')}
+                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 ${FOCO}`}
+                        >
+                            Habilitar estudiantes <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    )}
             </div>
             {acceso && (
                 <CodigoDeAula
@@ -1069,6 +1101,8 @@ function Asistente({
             (fechaBase ? base.aulas_detalle?.map((a) => a.aula_id) : undefined) ??
             (sugerido.aula ? [sugerido.aula] : [])
     );
+    // Las aulas se confirman el día del examen: hoy no hay ninguna elegida.
+    const [porConfirmar, setPorConfirmar] = useState(() => Boolean(inicial?.aulas_por_confirmar));
     const [personal, setPersonal] = useState(() =>
         personalDe(inicial ?? (fechaBase ? base : null), usuario.id)
     );
@@ -1147,6 +1181,8 @@ function Asistente({
     const { edificios, caja } = usarEdificios();
     const enGrupos = paso === 1;
     const enAulas = paso === 2;
+    // Sin aulas elegidas y a confirmar el día del examen: no hay nada que elegir hoy.
+    const sinAulasAun = porConfirmar && aulas.length === 0;
     const opcionesAulas = usarConsulta('/examenes/opciones/aulas', {
         parametros: {
             grupos: todosLosGrupos,
@@ -1156,7 +1192,11 @@ function Asistente({
             examen_id: examen?.id,
         },
         activa:
-            enAulas && elegidosIds.length > 0 && Boolean(fecha && hora) && duracionValida(duracion),
+            enAulas &&
+            !sinAulasAun &&
+            elegidosIds.length > 0 &&
+            Boolean(fecha && hora) &&
+            duracionValida(duracion),
     });
     // No certificar disponibilidad con respuestas de otros parámetros
     // ni con una comprobación todavía en curso o fallida.
@@ -1365,6 +1405,11 @@ function Asistente({
         );
     };
 
+    const cambiarModoDeAulas = (valor) => {
+        setPorConfirmar(valor);
+        if (valor) cambiarAulas(aulas.filter(aulaFija));
+    };
+
     const libresALaHora = catalogo.filter((a) => libre(a.id)).length;
     // Reemplaza lo elegido por una propuesta de aulas libres a esa hora.
     const sugerirAulas = () => {
@@ -1427,6 +1472,7 @@ function Asistente({
             normas: normas.trim(),
             normas_marcadas: marcadas,
             grupos: elegidosIds,
+            aulas_por_confirmar: porConfirmar,
             aulas: aulas.map((id, indice) => {
                 const encargado = encargadoDe(id, indice);
                 return {
@@ -1451,6 +1497,7 @@ function Asistente({
             setConservadas(sueltasDe(guardado).map((n) => n.id));
             setGrupos((guardado.grupos_detalle ?? []).map((g) => g.id));
             setAulas((guardado.aulas_detalle ?? []).map((a) => a.aula_id));
+            setPorConfirmar(Boolean(guardado.aulas_por_confirmar));
             setPersonal(personalDe(guardado, usuario.id));
             // Las otras asignaturas del día: un examen más por cada una, con lo mismo.
             if (!examen && extras.length > 0) {
@@ -1543,8 +1590,8 @@ function Asistente({
                     return [
                         Boolean(fecha && hora) && duracionValida(duracion),
                         elegidosIds.length > 0,
-                        aulas.length > 0,
-                        aulas.length > 0,
+                        aulas.length > 0 || porConfirmar,
+                        aulas.length > 0 || porConfirmar,
                         Boolean(examen),
                     ][i];
                 })}
@@ -1849,7 +1896,38 @@ function Asistente({
                 </Tarjeta>
             )}
 
-            {paso === 2 && (
+            {paso === 2 && sinAulasAun && (
+                <Tarjeta
+                    titulo="3. Aulas"
+                    icono={DoorOpen}
+                    acciones={<Insignia tono="neutro">Por confirmar</Insignia>}
+                >
+                    <div className="space-y-4">
+                        <ModoDeAulas porConfirmar onCambiar={cambiarModoDeAulas} />
+                        <p className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
+                            <CalendarClock className="h-5 w-5 shrink-0 text-primary-700" />
+                            Se abren el día del examen, desde Punto de control
+                        </p>
+                    </div>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                        <Boton type="button" variante="secundario" onClick={() => setPaso(1)}>
+                            Atrás
+                        </Boton>
+                        <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                            {botonGuardarCambios}
+                            <Boton
+                                type="button"
+                                disabled={elegidosIds.length === 0}
+                                onClick={() => setPaso(3)}
+                            >
+                                Continuar: Equipo <ArrowRight className="h-4 w-4" />
+                            </Boton>
+                        </span>
+                    </div>
+                </Tarjeta>
+            )}
+
+            {paso === 2 && !sinAulasAun && (
                 <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
                     <Tarjeta
                         titulo="3. Aulas"
@@ -1861,6 +1939,10 @@ function Asistente({
                         }
                     >
                         <div className="space-y-3">
+                            <ModoDeAulas
+                                porConfirmar={porConfirmar}
+                                onCambiar={cambiarModoDeAulas}
+                            />
                             {consultandoDisponibilidad && (
                                 <p role="status" className="text-sm text-slate-600">
                                     Comprobando disponibilidad de aulas
@@ -2084,7 +2166,7 @@ function Asistente({
                                 Atrás
                             </Boton>
                             <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                                {aulas.length === 0 && (
+                                {aulas.length === 0 && !porConfirmar && (
                                     <span className="text-sm text-slate-600">
                                         Elija al menos un aula
                                     </span>
@@ -2092,7 +2174,10 @@ function Asistente({
                                 {botonGuardarCambios}
                                 <Boton
                                     type="button"
-                                    disabled={elegidosIds.length === 0 || aulas.length === 0}
+                                    disabled={
+                                        elegidosIds.length === 0 ||
+                                        (aulas.length === 0 && !porConfirmar)
+                                    }
                                     onClick={() => setPaso(3)}
                                 >
                                     Continuar: Equipo <ArrowRight className="h-4 w-4" />
@@ -2147,7 +2232,34 @@ function Asistente({
                 />
             )}
 
-            {paso === 3 && (
+            {paso === 3 && sinAulasAun && (
+                <Tarjeta titulo="4. Equipo" icono={UserCheck}>
+                    <p className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
+                        <CalendarClock className="h-5 w-5 shrink-0 text-primary-700" />
+                        Se arma al abrir las aulas
+                    </p>
+                    {rechazo && (
+                        <p role="alert" className={ERROR}>
+                            {rechazo}
+                        </p>
+                    )}
+                    <div className="mt-5 flex justify-between gap-2">
+                        <Boton type="button" variante="secundario" onClick={() => setPaso(2)}>
+                            Atrás
+                        </Boton>
+                        <Boton
+                            type="button"
+                            disabled={enviando || elegidosIds.length === 0}
+                            cargando={enviando}
+                            onClick={() => guardar(false)}
+                        >
+                            {examen ? 'Guardar examen' : 'Registrar examen'}
+                        </Boton>
+                    </div>
+                </Tarjeta>
+            )}
+
+            {paso === 3 && !sinAulasAun && (
                 <QuienAtiende
                     aulas={aulasElegidas}
                     personal={Object.fromEntries(aulas.map((id) => [id, de(id)]))}
@@ -2228,7 +2340,12 @@ function Asistente({
                     titulo={`${indiceHabilitar + 1}. Habilitar estudiantes`}
                     icono={ShieldCheck}
                 >
-                    <ListaDelExamen key={examen.id} examenId={examen.id} onCifras={anotarCifras} />
+                    <ListaDelExamen
+                        key={examen.id}
+                        examenId={examen.id}
+                        aulasPorConfirmar={Boolean(examen.aulas_por_confirmar)}
+                        onCifras={anotarCifras}
+                    />
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                         <Boton type="button" variante="secundario" onClick={() => setPaso(4)}>
                             Atrás

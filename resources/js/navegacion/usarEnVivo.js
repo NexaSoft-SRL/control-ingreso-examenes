@@ -2,7 +2,7 @@ import usarSondeo from '../api/usarSondeo';
 
 // ¿Tiene la cuenta un examen abierto ahora? Abierto es lo que decide el
 // servidor: desde una hora antes del inicio hasta el final. Con eso el menú
-// marca «En vivo» en «En curso» y el punto de control. Quien toma exámenes lo sabe por
+// marca «En vivo» en «Monitoreo» y el punto de control. Quien toma exámenes lo sabe por
 // GET /en-curso; quien solo atiende un aula, por GET /puerta/aulas. Es nulo
 // mientras no se sabe (o si la consulta falla).
 export default function useEnVivo(cuenta) {
