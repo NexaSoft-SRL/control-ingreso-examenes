@@ -109,7 +109,9 @@ final class EloquentAlertaReporteGateway implements AlertaReporteGateway
     public function procesarCierres(): int
     {
         $hoy = $this->hoy();
+        // Un examen postergado no se tomo: no hay nada que alertar.
         $examenes = DB::table('examenes')
+            ->whereNull('postergado_en')
             ->where(static function (Builder $consulta) use ($hoy): void {
                 $consulta->whereNotNull('finalizado_en')
                     ->orWhereDate('fecha', '<', $hoy);

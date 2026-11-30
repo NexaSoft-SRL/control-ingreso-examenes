@@ -197,7 +197,11 @@ final class EloquentHabilitacionGateway implements HabilitacionGateway
             habilitados: $this->entero($columnas['habilitados'] ?? 0),
             noHabilitados: $this->entero($columnas['no_habilitados'] ?? 0),
             sinRevisar: $this->entero($columnas['sin_revisar'] ?? 0),
-            sinAula: $this->entero($columnas['sin_aula'] ?? 0),
+            // Con las aulas por confirmar nadie tiene aula aun, y no hace falta:
+            // se asigna a la puerta por la que entra.
+            sinAula: DB::table('examenes')->where('id', $examenId)->where('aulas_por_confirmar', true)->exists()
+                ? 0
+                : $this->entero($columnas['sin_aula'] ?? 0),
         );
     }
 

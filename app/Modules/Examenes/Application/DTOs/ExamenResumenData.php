@@ -44,5 +44,14 @@ final readonly class ExamenResumenData
         public int $codigosDeAula = 0,
         // Grupos de otros docentes invitados que aun no responden.
         public int $invitadosPendientes = 0,
+        public bool $aulasPorConfirmar = false,
+        // No se tomo: cerrado hasta que se reprograme.
+        public bool $postergado = false,
+        public ?string $motivoPostergacion = null,
+        // Paso su hora y nadie ingreso.
+        public bool $sinRegistro = false,
+        // Lo cerro el sistema, no un docente.
+        public bool $cierreAutomatico = false,
+        public int $extendidoMinutos = 0,
     ) {}
 }

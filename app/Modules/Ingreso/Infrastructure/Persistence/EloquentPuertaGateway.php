@@ -113,14 +113,15 @@ final class EloquentPuertaGateway implements PuertaGateway
             )
             ->selectRaw(
                 '(select count(*) from habilitaciones where habilitaciones.examen_id = examen.id
-                    and habilitaciones.aula_id = ? and habilitaciones.habilitado) as asignados',
+                    and (examen.aulas_por_confirmar or habilitaciones.aula_id = ?) and habilitaciones.habilitado) as asignados',
                 [$aulaId],
             )
             // Asignados aqui que todavia no entraron por ninguna puerta: la
-            // misma cifra que «Faltan» en En curso y en la lista del aula.
+            // misma cifra que «Faltan» en En curso y en la lista del aula. Con las
+            // aulas por confirmar nadie esta asignado a una: faltan los del examen.
             ->selectRaw(
                 '(select count(*) from habilitaciones as h where h.examen_id = examen.id
-                    and h.aula_id = ? and h.habilitado
+                    and (examen.aulas_por_confirmar or h.aula_id = ?) and h.habilitado
                     and not exists (select 1 from ingresos_vigentes as i where i.examen_id = h.examen_id
                         and i.estudiante_id = h.estudiante_id)) as faltan',
                 [$aulaId],

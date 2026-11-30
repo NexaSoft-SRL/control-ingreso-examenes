@@ -469,6 +469,11 @@ final class EloquentConsultaExamenGateway implements ConsultaExamenGateway
                 'examen.fecha',
                 'examen.hora_inicio',
                 'examen.duracion_minutos',
+                'examen.aulas_por_confirmar',
+                'examen.extendido_minutos',
+                'examen.cierre_automatico',
+                'examen.postergado_en',
+                'examen.motivo_postergacion',
                 'examen.normas',
                 'examen.creado_por',
                 'examen.finalizado_en',
@@ -541,6 +546,15 @@ final class EloquentConsultaExamenGateway implements ConsultaExamenGateway
             $noHabilitados = $condiciones[$id]['no_habilitados'] ?? 0;
             $conCodigo = $condiciones[$id]['con_codigo'] ?? 0;
             $sinRevisar = max(0, $total - $habilitados - $noHabilitados);
+            $postergado = $this->cadena($columnas['postergado_en'] ?? null) !== '';
+            // Rendido cuando el docente lo finalizo (o el sistema lo cerro); si
+            // nadie lo hizo, al terminar su dia (puede pasarse de la duracion
+            // prevista). Un examen postergado no se tomo: no cuenta como rendido.
+            $rendido = ! $postergado && (($finalizado = $this->cadena($columnas['finalizado_en'] ?? null)) !== ''
+                ? substr($finalizado, 0, 16) <= $instante
+                : $fecha < $hoy);
+            // Paso su hora y nadie ingreso: puede que se haya postergado.
+            $sinRegistro = $rendido && ! isset($conIngresos[$id]);
 
             $resumen = new ExamenResumenData(
                 id: $id,
@@ -566,24 +580,31 @@ final class EloquentConsultaExamenGateway implements ConsultaExamenGateway
                 noHabilitados: $noHabilitados,
                 sinRevisar: $sinRevisar,
                 qrEmitidos: $conCodigo,
-                avance: $this->avance(
-                    count($aulasDelExamen),
-                    $habilitados,
-                    $sinRevisar,
-                    $conCodigo,
-                    $this->maximoDeAulasPorPersona($aulasDelExamen),
-                    $condiciones[$id]['sin_aula'] ?? 0,
+                avance: $this->conCiclo(
+                    $this->avance(
+                        count($aulasDelExamen),
+                        $habilitados,
+                        $sinRevisar,
+                        $conCodigo,
+                        $this->maximoDeAulasPorPersona($aulasDelExamen),
+                        $condiciones[$id]['sin_aula'] ?? 0,
+                        (bool) ($columnas['aulas_por_confirmar'] ?? false),
+                    ),
+                    $postergado,
+                    $sinRegistro,
                 ),
                 propio: $this->entero($columnas['creado_por'] ?? null) === $usuarioId,
                 registradoPor: $this->texto($columnas['creador_docente'] ?? null)
                     ?? $this->cadena($columnas['creador_nombre'] ?? null),
                 juntoCon: $juntos[$id] ?? 0,
                 esHoy: $fecha === $hoy,
-                // Rendido cuando el docente lo finalizo; si nadie lo hizo, al
-                // terminar su dia (puede pasarse de la duracion prevista).
-                rendido: ($finalizado = $this->cadena($columnas['finalizado_en'] ?? null)) !== ''
-                    ? substr($finalizado, 0, 16) <= $instante
-                    : $fecha < $hoy,
+                aulasPorConfirmar: (bool) ($columnas['aulas_por_confirmar'] ?? false),
+                postergado: $postergado,
+                motivoPostergacion: $this->texto($columnas['motivo_postergacion'] ?? null),
+                sinRegistro: $sinRegistro,
+                cierreAutomatico: (bool) ($columnas['cierre_automatico'] ?? false),
+                extendidoMinutos: $this->entero($columnas['extendido_minutos'] ?? null),
+                rendido: $rendido,
                 conIngresos: isset($conIngresos[$id]),
                 conIncidencias: isset($conIncidencias[$id]),
                 codigosDeAula: count(array_filter(
@@ -666,9 +687,31 @@ final class EloquentConsultaExamenGateway implements ConsultaExamenGateway
         return $equipo;
     }
 
-    private function avance(int $aulas, int $habilitados, int $sinRevisar, int $conCodigo, int $porPersona, int $sinAula): AvanceData
+    /**
+     * Un examen postergado o sin registro no sigue los pasos de preparacion:
+     * lo que toca es reprogramarlo o resolver que paso.
+     */
+    private function conCiclo(AvanceData $avance, bool $postergado, bool $sinRegistro): AvanceData
     {
-        $avance = AvanceDeExamen::calcular($aulas, $habilitados, $sinRevisar, $conCodigo, $porPersona, $sinAula);
+        if (! $postergado && ! $sinRegistro) {
+            return $avance;
+        }
+
+        return new AvanceData(
+            grupos: $avance->grupos,
+            aulas: $avance->aulas,
+            auxiliares: $avance->auxiliares,
+            habilitacion: $avance->habilitacion,
+            qr: $avance->qr,
+            estado: $postergado ? 'Postergado' : 'Sin registro',
+            accion: $postergado ? 'reprogramar' : 'resolver',
+            paso: null,
+        );
+    }
+
+    private function avance(int $aulas, int $habilitados, int $sinRevisar, int $conCodigo, int $porPersona, int $sinAula, bool $porConfirmar): AvanceData
+    {
+        $avance = AvanceDeExamen::calcular($aulas, $habilitados, $sinRevisar, $conCodigo, $porPersona, $sinAula, $porConfirmar);
 
         return new AvanceData(
             grupos: $avance['grupos'],

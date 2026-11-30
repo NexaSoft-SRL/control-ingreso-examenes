@@ -64,4 +64,22 @@ interface ExamenGateway
     ): ?string;
 
     public function estaSuspendido(int $examenId): bool;
+
+    /**
+     * Suma minutos a un examen abierto y sin finalizar: se cierra solo mas
+     * tarde. Devuelve lo extendido en total, o null si no esta abierto.
+     */
+    public function extender(int $examenId, int $usuarioId, int $minutos): ?int;
+
+    /**
+     * Marca el examen como postergado (no se tomo): queda cerrado hasta que se
+     * reprograme. Devuelve falso si ya estaba postergado.
+     */
+    public function postergar(int $examenId, int $usuarioId, string $motivo): bool;
+
+    /**
+     * Cierra los examenes sin finalizar que pasaron su hora prevista de fin,
+     * mas lo extendido y el margen, y asienta cada uno. Devuelve cuantos.
+     */
+    public function cerrarVencidos(string $ahora, int $margenMinutos): int;
 }

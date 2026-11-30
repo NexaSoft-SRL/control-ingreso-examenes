@@ -85,6 +85,9 @@ final class EnCursoController
             'descripcion_suspension' => $enCurso->examen->descripcionSuspension,
             'fin' => $enCurso->examen->fin,
             'excedido' => $enCurso->examen->excedido,
+            'cierre_automatico' => $enCurso->examen->cierreAutomatico,
+            'por_terminar' => $enCurso->examen->porTerminar,
+            'extendido_minutos' => $enCurso->examen->extendidoMinutos,
             'hora_servidor' => $enCurso->examen->horaServidor,
             'ultimo_ingreso' => $enCurso->cifras->ultimoIngreso,
             'cifras' => [

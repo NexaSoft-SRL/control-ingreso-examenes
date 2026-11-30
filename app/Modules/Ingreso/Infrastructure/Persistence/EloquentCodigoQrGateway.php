@@ -75,7 +75,11 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
             'emitidos' => $this->entero($columnas['emitidos'] ?? 0),
             'enviados' => $this->entero($columnas['enviados'] ?? 0),
             'fallidos' => $this->entero($columnas['fallidos'] ?? 0),
-            'sin_aula' => $this->entero($columnas['sin_aula'] ?? 0),
+            // Con las aulas por confirmar nadie tiene aula aun, y no hace falta:
+            // el estudiante se asigna a la puerta por la que entra.
+            'sin_aula' => DB::table('examenes')->where('id', $examenId)->where('aulas_por_confirmar', true)->exists()
+                ? 0
+                : $this->entero($columnas['sin_aula'] ?? 0),
         ];
     }
 

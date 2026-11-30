@@ -58,6 +58,7 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
                 'examen.fecha',
                 'examen.hora_inicio',
                 'examen.duracion_minutos',
+                'examen.extendido_minutos',
                 'examen.finalizado_en',
                 'asignatura.nombre as asignatura',
             ])
@@ -83,9 +84,15 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
         $ahora = $this->ahora();
         $fecha = $this->fecha($columnas['fecha'] ?? null);
         $hora = $this->texto($columnas['hora_inicio'] ?? null) ?? '00:00:00';
-        $duracion = $this->entero($columnas['duracion_minutos'] ?? null);
+        // Lo que el docente extendio corre la hora prevista de fin.
+        $duracion = $this->entero($columnas['duracion_minutos'] ?? null)
+            + $this->entero($columnas['extendido_minutos'] ?? null);
         $finPrevisto = (new DateTimeImmutable("{$fecha} {$hora}", $ahora->getTimezone()))
             ->modify("+{$duracion} minutes");
+        $margen = config('umss.margen_cierre_minutos', 60);
+        $margen = is_numeric($margen) ? max(0, (int) $margen) : 60;
+        $sinFinalizar = ($columnas['finalizado_en'] ?? null) === null;
+        $hoy = $fecha === $ahora->format('Y-m-d');
 
         $motivo = $this->texto($columnas['motivo_suspension'] ?? null);
 
@@ -104,9 +111,10 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
             esHoy: $fecha === $ahora->format('Y-m-d'),
             horaServidor: $ahora->format('Y-m-d\TH:i:sP'),
             fin: $finPrevisto->format('H:i'),
-            excedido: ($columnas['finalizado_en'] ?? null) === null
-                && $ahora > $finPrevisto
-                && $fecha === $ahora->format('Y-m-d'),
+            excedido: $sinFinalizar && $ahora > $finPrevisto && $hoy,
+            cierreAutomatico: $finPrevisto->modify("+{$margen} minutes")->format('H:i'),
+            porTerminar: $sinFinalizar && $hoy && $ahora <= $finPrevisto && $ahora >= $finPrevisto->modify('-10 minutes'),
+            extendidoMinutos: $this->entero($columnas['extendido_minutos'] ?? null),
             suspendido: $motivo !== null,
             motivoSuspension: $motivo,
             descripcionSuspension: $this->texto($columnas['descripcion_suspension'] ?? null),
@@ -470,12 +478,15 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
             faltan: $this->faltan($consulta)->count(),
             asignados: DB::table('habilitaciones')
                 ->where('examen_id', $consulta->examenId)
-                ->where('aula_id', $consulta->aulaId)
+                ->when(
+                    ! $this->aulasPorConfirmar($consulta->examenId),
+                    static fn (Builder $asignados) => $asignados->where('aula_id', $consulta->aulaId),
+                )
                 ->where('habilitado', true)
                 ->count(),
             filas: $pagina,
             total: $total,
-            enOtraAula: DB::table('habilitaciones as habilitacion')
+            enOtraAula: $this->aulasPorConfirmar($consulta->examenId) ? 0 : DB::table('habilitaciones as habilitacion')
                 ->join('ingresos_vigentes as ingreso', function (JoinClause $union): void {
                     $union->on('ingreso.examen_id', '=', 'habilitacion.examen_id')
                         ->on('ingreso.estudiante_id', '=', 'habilitacion.estudiante_id');
@@ -485,7 +496,7 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
                 ->where('habilitacion.habilitado', true)
                 ->where('ingreso.aula_id', '<>', $consulta->aulaId)
                 ->count(),
-            deOtraAula: DB::table('ingresos_vigentes as ingreso')
+            deOtraAula: $this->aulasPorConfirmar($consulta->examenId) ? 0 : DB::table('ingresos_vigentes as ingreso')
                 ->leftJoin('habilitaciones as habilitacion', function (JoinClause $union): void {
                     $union->on('habilitacion.examen_id', '=', 'ingreso.examen_id')
                         ->on('habilitacion.estudiante_id', '=', 'ingreso.estudiante_id');
@@ -503,12 +514,21 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
     /**
      * Habilitados con esa aula que todavia no tienen ingreso en el examen.
      */
+    private function aulasPorConfirmar(int $examenId): bool
+    {
+        return DB::table('examenes')->where('id', $examenId)->where('aulas_por_confirmar', true)->exists();
+    }
+
     private function faltan(ConsultaAsistenciaData $consulta): Builder
     {
         return DB::table('habilitaciones as habilitacion')
             ->join('estudiantes as estudiante', 'estudiante.id', '=', 'habilitacion.estudiante_id')
             ->where('habilitacion.examen_id', $consulta->examenId)
-            ->where('habilitacion.aula_id', $consulta->aulaId)
+            // Con las aulas por confirmar nadie esta asignado a una: faltan los del examen.
+            ->when(
+                ! $this->aulasPorConfirmar($consulta->examenId),
+                static fn (Builder $consulta2) => $consulta2->where('habilitacion.aula_id', $consulta->aulaId),
+            )
             ->where('habilitacion.habilitado', true)
             ->whereNotExists(function (Builder $ingreso): void {
                 $ingreso->selectRaw('1')
