@@ -1,11 +1,13 @@
 import decidir from './decidir';
 import {
     agregarEvento,
+    aulasDeHoy,
     cola,
     pendientesPorAula,
     dispositivo,
     esDeHoy,
     estaCerrada,
+    guardarAulasDeHoy,
     guardarInstantanea,
     horaCorregida,
     horaDelServidor,
@@ -56,6 +58,45 @@ export async function prepararSinConexion(api, aulaId) {
         estudiantes: data.estudiantes.length,
         examenes: data.examenes.length,
     };
+}
+
+// Una lista guardada hace menos de esto no se vuelve a descargar.
+export const RENOVAR_MS = 20 * 60 * 1000;
+
+// Cuántas de las aulas de hoy ya están listas para trabajar sin conexión.
+export function estadoDePreparacion(ahoraMs = Date.now()) {
+    const ids = aulasDeHoy(ahoraMs);
+    const listas = ids.filter((id) => esDeHoy(instantaneaDe(id), ahoraMs)).length;
+    return { total: ids.length, listas };
+}
+
+// Con conexión y sin que nadie entre a cada puerta: deja guardada la lista de
+// todas las aulas que la cuenta atiende hoy. Cada descarga abre una sesión en
+// el servidor; se cierra enseguida para que no figure como un puesto que no
+// envió lo suyo, y si después se decide algo sin conexión, se envía igual.
+// No pisa lo que aún no llegó al servidor ni lo que ya se usó sin conexión.
+export async function precargarAulasDeHoy(api, ahoraMs = Date.now()) {
+    const { data: cuerpo } = await api.get('/puerta/aulas', { silencioso: true });
+    const aulas = cuerpo?.data ?? [];
+    guardarAulasDeHoy(
+        aulas.map((a) => a.aula_id),
+        ahoraMs
+    );
+
+    for (const { aula_id: aulaId } of aulas) {
+        const guardada = instantaneaDe(aulaId);
+        const reciente =
+            guardada && esDeHoy(guardada, ahoraMs) && ahoraMs - guardada.descargada_ms < RENOVAR_MS;
+        if (reciente) continue;
+        if (cola(aulaId).length > 0 || (guardada && huboUso(aulaId))) continue;
+        try {
+            const hecho = await prepararSinConexion(api, aulaId);
+            if (hecho.guardada) await sincronizar(api, aulaId, { cerrar: true }).catch(() => {});
+        } catch {
+            // Sin examen todavía o sin red: queda la anterior y se reintenta.
+        }
+    }
+    return estadoDePreparacion(ahoraMs);
 }
 
 // Lo que el puesto muestra de su modo sin conexión.
