@@ -8,6 +8,7 @@ use App\Modules\Ingreso\Application\Contracts\CodigoQrGateway;
 use App\Modules\Ingreso\Infrastructure\Mail\RecordatorioExamenMail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
@@ -128,6 +129,56 @@ final class RecordatoriosDeExamenTest extends TestCase
         Mail::assertNothingQueued();
 
         $this->assertDatabaseCount('envios_correo', 0);
+    }
+
+    public function test_it_does_not_remind_disabled_students(): void
+    {
+        $this->examen->update(['fecha' => '2026-10-13']);
+        [$habilitado] = $this->habilitados(1);
+        $inhabilitado = $this->estudiantesInscritos($this->grupo, 1)[0];
+        $this->inhabilitar($this->examen, [$inhabilitado]);
+        Mail::fake();
+
+        $this->comando('examenes:recordatorios')->assertExitCode(0);
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(
+            RecordatorioExamenMail::class,
+            fn (RecordatorioExamenMail $correo): bool => $correo->hasTo($habilitado->codigo_universitario.'@est.umss.edu'),
+        );
+    }
+
+    public function test_without_a_scheduler_the_first_request_after_eight_sends_the_reminders_once_a_day(): void
+    {
+        config(['umss.recordatorios_automaticos' => true]);
+        Cache::flush();
+        $this->examen->update(['fecha' => '2026-10-13']);
+        $this->habilitados(2);
+        Mail::fake();
+
+        $this->fijarHora('2026-10-12 07:59:00');
+        $this->getJson('/api/auth/sesion');
+        Mail::assertNothingQueued();
+
+        $this->fijarHora('2026-10-12 08:01:00');
+        $this->getJson('/api/auth/sesion');
+        Mail::assertQueuedCount(2);
+
+        $this->getJson('/api/auth/sesion');
+        Mail::assertQueuedCount(2);
+    }
+
+    public function test_the_automatic_reminders_are_off_by_default(): void
+    {
+        Cache::flush();
+        $this->examen->update(['fecha' => '2026-10-13']);
+        $this->habilitados(1);
+        Mail::fake();
+
+        $this->fijarHora('2026-10-12 09:00:00');
+        $this->getJson('/api/auth/sesion');
+
+        Mail::assertNothingQueued();
     }
 
     public function test_the_reminder_command_is_scheduled_daily_at_eight_in_the_local_timezone(): void

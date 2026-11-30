@@ -122,6 +122,15 @@ interface CodigoQrGateway
     public function existeExamen(int $examenId): bool;
 
     /**
+     * De esos estudiantes, los que ya recibieron un aviso de cambio de este
+     * examen (por ejemplo, que su aula se quito y se les iba a avisar la nueva).
+     *
+     * @param  list<int>  $estudiantes
+     * @return list<int>
+     */
+    public function conAvisoDeCambio(int $examenId, array $estudiantes): array;
+
+    /**
      * Falta como maximo `$dias` dias para el examen y no ha terminado.
      */
     public function seAcerca(int $examenId, int $dias): bool;

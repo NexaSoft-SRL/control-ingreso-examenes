@@ -281,7 +281,7 @@ function FormularioCuenta({ cuenta, roles, onCreada, onGuardada, onCerrar, avisa
                     requerido
                     maxLength={60}
                     formato="usuario"
-                    placeholder="ej. juan perez"
+                    placeholder="nombre apellido"
                     autoCapitalize="none"
                     autoComplete="off"
                     spellCheck={false}

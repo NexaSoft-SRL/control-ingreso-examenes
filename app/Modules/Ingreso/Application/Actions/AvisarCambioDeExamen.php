@@ -32,17 +32,22 @@ final readonly class AvisarCambioDeExamen
             return;
         }
 
+        $estudiantes = $cambio->estudiantes;
+
+        // Con el examen lejos, el aula la comunica el aviso del docente; solo
+        // se avisa a quien ya esperaba su aula nueva porque le quitaron la suya.
         if (
             $cambio->tipo === CambioDeExamenData::AULA_ASIGNADA
             && ! $this->codigos->seAcerca($cambio->examenId, self::DIAS_PARA_AULA)
         ) {
-            return;
+            $estudiantes = $this->codigos->conAvisoDeCambio($cambio->examenId, $cambio->estudiantes ?? []);
+
+            if ($estudiantes === []) {
+                return;
+            }
         }
 
-        $destinatarios = $this->codigos->destinatariosDeCambio(
-            $cambio->examenId,
-            $cambio->estudiantes,
-        );
+        $destinatarios = $this->codigos->destinatariosDeCambio($cambio->examenId, $estudiantes);
 
         if ($destinatarios === []) {
             return;

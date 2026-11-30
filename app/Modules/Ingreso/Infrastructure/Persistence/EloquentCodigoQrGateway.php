@@ -344,8 +344,7 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
         $consulta = DB::table('estudiantes as estudiante')
             ->leftJoin('habilitaciones as habilitacion', static function (JoinClause $union) use ($examenId): void {
                 $union->on('habilitacion.estudiante_id', '=', 'estudiante.id')
-                    ->where('habilitacion.examen_id', $examenId)
-                    ->where('habilitacion.habilitado', true);
+                    ->where('habilitacion.examen_id', $examenId);
             })
             ->leftJoin('codigos_qr as codigo', static function (JoinClause $union) use ($examenId): void {
                 $union->on('codigo.estudiante_id', '=', 'estudiante.id')
@@ -368,6 +367,10 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
                     ->whereColumn('previo.estudiante_id', 'estudiante.id')
                     ->where('previo.tipo', 'RECORDATORIO_EXAMEN');
             })
+            // Un inhabilitado no tiene examen que recordar.
+            ->where(static function (Builder $condicion): void {
+                $condicion->whereNull('habilitacion.id')->orWhere('habilitacion.habilitado', true);
+            })
             ->select([
                 'estudiante.id as estudiante_id',
                 'estudiante.codigo_universitario',
@@ -388,10 +391,9 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
     public function destinatariosDeCambio(int $examenId, ?array $estudiantes): array
     {
         $consulta = DB::table('estudiantes as estudiante')
-            ->join('habilitaciones as habilitacion', static function (JoinClause $union) use ($examenId): void {
+            ->leftJoin('habilitaciones as habilitacion', static function (JoinClause $union) use ($examenId): void {
                 $union->on('habilitacion.estudiante_id', '=', 'estudiante.id')
-                    ->where('habilitacion.examen_id', $examenId)
-                    ->where('habilitacion.habilitado', true);
+                    ->where('habilitacion.examen_id', $examenId);
             })
             ->leftJoin('codigos_qr as codigo', static function (JoinClause $union) use ($examenId): void {
                 $union->on('codigo.estudiante_id', '=', 'estudiante.id')
@@ -406,6 +408,22 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
                     ->whereColumn('inscripcion.estudiante_id', 'estudiante.id')
                     ->where('incluido.examen_id', $examenId)
                     ->whereNull('inscripcion.baja_en');
+            })
+            // Quien no esta inhabilitado y ya sabe del examen: lo habilitaron o
+            // ya recibio algo (codigo, aviso, recordatorio o un cambio).
+            ->where(static function (Builder $condicion): void {
+                $condicion->whereNull('habilitacion.id')->orWhere('habilitacion.habilitado', true);
+            })
+            ->where(static function (Builder $condicion) use ($examenId): void {
+                $condicion->where('habilitacion.habilitado', true)
+                    ->orWhereExists(static function (Builder $envio) use ($examenId): void {
+                        $envio->selectRaw('1')
+                            ->from('envios_correo as previo')
+                            ->where('previo.examen_id', $examenId)
+                            ->whereColumn('previo.estudiante_id', 'estudiante.id')
+                            ->whereIn('previo.tipo', ['CODIGO_QR', 'AVISO', 'RECORDATORIO_EXAMEN', 'CAMBIO_EXAMEN'])
+                            ->where('previo.estado', '<>', 'FALLIDO');
+                    });
             })
             ->select([
                 'estudiante.id as estudiante_id',
@@ -426,6 +444,27 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
         }
 
         return $this->credenciales($examenId, $consulta);
+    }
+
+    public function conAvisoDeCambio(int $examenId, array $estudiantes): array
+    {
+        if ($estudiantes === []) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach (DB::table('envios_correo')
+            ->where('examen_id', $examenId)
+            ->where('tipo', 'CAMBIO_EXAMEN')
+            ->where('estado', '<>', 'FALLIDO')
+            ->whereIn('estudiante_id', $estudiantes)
+            ->distinct()
+            ->pluck('estudiante_id') as $id) {
+            $ids[] = $this->entero($id);
+        }
+
+        return $ids;
     }
 
     public function existeExamen(int $examenId): bool

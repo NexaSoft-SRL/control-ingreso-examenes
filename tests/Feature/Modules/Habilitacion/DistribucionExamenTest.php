@@ -269,6 +269,33 @@ final class DistribucionExamenTest extends TestCase
         );
     }
 
+    public function test_distributing_a_far_exam_tells_who_was_left_without_room_by_a_change(): void
+    {
+        $grupo = $this->grupo($this->docente);
+        $aula = $this->aula();
+        [$avisado, $otro] = $this->estudiantesInscritos($grupo, 2);
+        $examen = $this->examen($this->docente, [$grupo], [$aula], ['fecha' => now()->addDays(20)->toDateString()]);
+        $this->habilitar($examen, [$avisado, $otro]);
+        DB::table('envios_correo')->insert([
+            'tipo' => 'CAMBIO_EXAMEN',
+            'destinatario' => $avisado->codigo_universitario.'@est.umss.edu',
+            'examen_id' => $examen->id,
+            'estudiante_id' => $avisado->id,
+            'estado' => 'ENVIADO',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Mail::fake();
+
+        $this->actingAs($this->cuenta)->postJson("/api/examenes/{$examen->id}/reparto")->assertOk();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(
+            CambioExamenMail::class,
+            fn (CambioExamenMail $correo): bool => $correo->hasTo($avisado->codigo_universitario.'@est.umss.edu'),
+        );
+    }
+
     public function test_distributing_a_far_exam_does_not_send_mail(): void
     {
         $grupo = $this->grupo($this->docente);

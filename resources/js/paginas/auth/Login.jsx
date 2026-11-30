@@ -156,7 +156,7 @@ export default function Login() {
                             etiqueta="Usuario"
                             iconoEtiqueta={User}
                             requerido
-                            placeholder="ej. leticia blanco"
+                            placeholder="nombre apellido"
                             value={usuario}
                             maxLength={60}
                             formato="usuario"

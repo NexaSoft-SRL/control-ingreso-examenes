@@ -7,6 +7,7 @@ namespace App\Modules\Ingreso\Infrastructure\Providers;
 use App\Modules\Estudiantes\Application\Contracts\CodigosQrDelEstudiante;
 use App\Modules\Examenes\Application\DTOs\CambioDeExamenData;
 use App\Modules\Ingreso\Application\Actions\AvisarCambioDeExamen;
+use App\Modules\Ingreso\Application\Actions\EnviarRecordatoriosDeExamen;
 use App\Modules\Ingreso\Application\Contracts\AccesoAulaGateway;
 use App\Modules\Ingreso\Application\Contracts\AlmacenVideos;
 use App\Modules\Ingreso\Application\Contracts\AnulacionIngresoGateway;
@@ -36,8 +37,10 @@ use App\Modules\Ingreso\Infrastructure\Persistence\EloquentSinConexionGateway;
 use App\Modules\Ingreso\Infrastructure\Persistence\TransaccionDeBaseDeDatos;
 use App\Modules\Ingreso\Infrastructure\QR\CodigosQrDelEstudianteEmitidos;
 use App\Modules\Ingreso\Infrastructure\QR\GeneradorImagenQrEndroid;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Throwable;
 
 /**
  * Enlaces contrato -> implementacion del modulo Ingreso.
@@ -66,5 +69,48 @@ final class IngresoServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(CambioDeExamenData::class, [AvisarCambioDeExamen::class, 'execute']);
+
+        $this->app->terminating(function (): void {
+            $this->enviarRecordatoriosDelDia();
+        });
+    }
+
+    /**
+     * Sin planificador, el recordatorio del dia siguiente sale con la primera
+     * peticion despues de las 08:00. Quien ya lo recibio no lo recibe de
+     * nuevo; si falla, se reintenta a la media hora.
+     */
+    private function enviarRecordatoriosDelDia(): void
+    {
+        if (config('umss.recordatorios_automaticos') !== true) {
+            return;
+        }
+
+        if ($this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
+            return;
+        }
+
+        $zona = config('umss.zona_horaria');
+        $ahora = now(is_string($zona) ? $zona : 'America/La_Paz');
+
+        if ($ahora->hour < 8) {
+            return;
+        }
+
+        $clave = 'ingreso:recordatorios:'.$ahora->toDateString();
+
+        if (! Cache::add($clave, true, 86400)) {
+            return;
+        }
+
+        try {
+            ignore_user_abort(true);
+            set_time_limit(0);
+
+            $this->app->make(EnviarRecordatoriosDeExamen::class)->execute();
+        } catch (Throwable $error) {
+            report($error);
+            Cache::put($clave, true, 1800);
+        }
     }
 }

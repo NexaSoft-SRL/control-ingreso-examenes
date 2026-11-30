@@ -105,7 +105,7 @@ describe('Login', () => {
     it('acepta el usuario escrito como nombre y apellido', async () => {
         const entrar = vi.fn(() => Promise.resolve(usuarioDePrueba('Docente')));
         montar({ entrar });
-        expect(campoUsuario()).toHaveAttribute('placeholder', 'ej. leticia blanco');
+        expect(campoUsuario()).toHaveAttribute('placeholder', 'nombre apellido');
         // La contraseña vacía no aparenta tener algo escrito.
         expect(screen.getByLabelText(/^Contraseña/)).not.toHaveAttribute('placeholder');
         expect(screen.getByText('Docente, auxiliar o administración')).toBeInTheDocument();
