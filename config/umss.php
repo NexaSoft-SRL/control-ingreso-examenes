@@ -41,6 +41,12 @@ return [
 
     // El cierre automatico se asienta al terminar una peticion web (como mucho
     // cada 30 segundos): el servidor no tiene tareas programadas.
+    // El servidor no tiene tareas programadas: con `true`, el recordatorio de
+    // los examenes de manana sale al terminar la primera peticion web despues
+    // de las 08:00 (hora de la universidad), una vez al dia. Apagado por
+    // defecto: envia correo real a los estudiantes.
+    'recordatorios_automaticos' => (bool) env('UMSS_RECORDATORIOS_AUTOMATICOS', false),
+
     'cierre_automatico' => (bool) env('UMSS_CIERRE_AUTOMATICO', true),
 
     // El servidor no tiene tareas programadas: las alertas de reportes de los

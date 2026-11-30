@@ -171,6 +171,37 @@ final class AvisoDeCambioDeExamenTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    public function test_no_avisa_a_inhabilitados_y_si_a_quien_ya_recibio_algo_del_examen(): void
+    {
+        [$docente, , $grupo, $aula] = $this->armar();
+        $examen = $this->examen($docente, [$grupo], [$aula]);
+        [$habilitado, $inhabilitado, $conRecordatorio, $sinNada] = $this->estudiantesInscritos($grupo, 4);
+        $this->habilitar($examen, [$habilitado], $aula);
+        $this->inhabilitar($examen, [$inhabilitado]);
+        DB::table('envios_correo')->insert([
+            'tipo' => 'RECORDATORIO_EXAMEN',
+            'destinatario' => $conRecordatorio->codigo_universitario.'@est.umss.edu',
+            'examen_id' => $examen->id,
+            'estudiante_id' => $conRecordatorio->id,
+            'estado' => 'ENVIADO',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Mail::fake();
+
+        $this->actingAs($this->cuenta($docente))
+            ->postJson("/api/examenes/{$examen->id}/postergar", ['motivo' => 'Feriado local'])
+            ->assertOk();
+
+        Mail::assertQueuedCount(2);
+        foreach ([$habilitado, $conRecordatorio] as $estudiante) {
+            Mail::assertQueued(
+                CambioExamenMail::class,
+                fn (CambioExamenMail $correo): bool => $correo->hasTo($estudiante->codigo_universitario.'@est.umss.edu'),
+            );
+        }
+    }
+
     public function test_el_aviso_se_apaga_con_la_configuracion(): void
     {
         config(['umss.avisar_cambios' => false]);
