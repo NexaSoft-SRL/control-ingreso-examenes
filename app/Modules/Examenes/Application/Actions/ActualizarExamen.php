@@ -8,12 +8,14 @@ use App\Modules\Examenes\Application\Contracts\AlcanceExamenGateway;
 use App\Modules\Examenes\Application\Contracts\ConsultaExamenGateway;
 use App\Modules\Examenes\Application\Contracts\ExamenGateway;
 use App\Modules\Examenes\Application\DTOs\AulaDeExamenData;
+use App\Modules\Examenes\Application\DTOs\CambioDeExamenData;
 use App\Modules\Examenes\Application\DTOs\ExamenActualData;
 use App\Modules\Examenes\Application\DTOs\ExamenDetalleData;
 use App\Modules\Examenes\Application\DTOs\GuardarExamenData;
 use App\Modules\Examenes\Domain\Exceptions\DatoInvalidoException;
 use App\Modules\Examenes\Domain\Exceptions\ExamenAjenoException;
 use App\Modules\Examenes\Domain\Exceptions\ExamenConIngresosException;
+use Illuminate\Contracts\Events\Dispatcher;
 
 /**
  * Solo quien registro el examen lo modifica. Con ingresos registrados se
@@ -21,6 +23,9 @@ use App\Modules\Examenes\Domain\Exceptions\ExamenConIngresosException;
  * de las aulas y sumar aulas nuevas, nada mas: un aula que no se puede usar
  * o que se lleno se reemplaza por otra en pleno examen, y cualquier puerta
  * del examen admite. Las aulas que ya estaban no se quitan.
+ *
+ * Si cambia el dia, la hora o la duracion, o se quita un aula con estudiantes
+ * ubicados, se emite el cambio para avisarles.
  */
 final readonly class ActualizarExamen
 {
@@ -29,6 +34,7 @@ final readonly class ActualizarExamen
         private ExamenGateway $examenes,
         private ConsultaExamenGateway $consulta,
         private AlcanceExamenGateway $alcance,
+        private Dispatcher $eventos,
     ) {}
 
     /**
@@ -54,13 +60,63 @@ final readonly class ActualizarExamen
             throw new ExamenConIngresosException;
         }
 
+        // Antes de guardar: al quitar el aula, sus estudiantes quedan sin ella.
+        $sinAula = $this->examenes->estudiantesConAula($examenId, $this->aulasQuitadas($actual, $datos));
+
         $guardado = $this->examenes->actualizar(
             $examenId,
             $this->comprobar->execute($datos, $usuarioId, $actual, $conIngresos),
             $usuarioId,
         );
 
-        return $guardado ? $this->consulta->detalle($examenId, $usuarioId) : null;
+        if (! $guardado) {
+            return null;
+        }
+
+        $this->avisarCambios($examenId, $actual, $datos, $sinAula);
+
+        return $this->consulta->detalle($examenId, $usuarioId);
+    }
+
+    /**
+     * @param  list<int>  $sinAula
+     */
+    private function avisarCambios(int $examenId, ExamenActualData $actual, GuardarExamenData $datos, array $sinAula): void
+    {
+        if (
+            $actual->fecha !== $datos->fecha
+            || $actual->horaInicio !== $datos->horaInicio
+            || $actual->duracionMinutos !== $datos->duracionMinutos
+        ) {
+            $this->eventos->dispatch(new CambioDeExamenData(
+                $examenId,
+                CambioDeExamenData::REPROGRAMADO,
+                fechaAnterior: $actual->fecha,
+                horaAnterior: $actual->horaInicio,
+                duracionAnterior: $actual->duracionMinutos,
+            ));
+        }
+
+        if ($sinAula !== []) {
+            $this->eventos->dispatch(new CambioDeExamenData(
+                $examenId,
+                CambioDeExamenData::AULA_QUITADA,
+                estudiantes: $sinAula,
+            ));
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function aulasQuitadas(ExamenActualData $actual, GuardarExamenData $datos): array
+    {
+        $nuevas = array_map(
+            static fn (AulaDeExamenData $aula): int => $aula->aulaId,
+            $datos->aulas,
+        );
+
+        return array_values(array_diff($actual->aulas, $nuevas));
     }
 
     private function cambiaAlgoMasQueElPersonal(ExamenActualData $actual, GuardarExamenData $datos): bool

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Ingreso\Application\Contracts;
 
+use App\Modules\Examenes\Application\DTOs\CambioDeExamenData;
 use App\Modules\Ingreso\Application\DTOs\AvisoData;
 use App\Modules\Ingreso\Application\DTOs\CredencialData;
 
@@ -39,4 +40,13 @@ interface CorreoQrGateway
      * @param  list<CredencialData>  $destinatarios
      */
     public function recordar(int $examenId, array $destinatarios): int;
+
+    /**
+     * Encola el aviso de un cambio del examen (postergado, reprogramado,
+     * cancelado, aula) para cada destinatario. Sin usuario solicitante.
+     * `$examenExiste` es falso al cancelar: el envio queda sin examen.
+     *
+     * @param  list<CredencialData>  $destinatarios
+     */
+    public function avisarCambio(array $destinatarios, CambioDeExamenData $cambio, bool $examenExiste): int;
 }

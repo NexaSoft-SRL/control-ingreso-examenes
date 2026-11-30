@@ -25,6 +25,14 @@ interface ExamenGateway
     public function actual(int $examenId): ?ExamenActualData;
 
     /**
+     * Los habilitados que tienen asignada alguna de esas aulas.
+     *
+     * @param  list<int>  $aulaIds
+     * @return list<int>
+     */
+    public function estudiantesConAula(int $examenId, array $aulaIds): array;
+
+    /**
      * Guarda el examen completo y asienta `examen.registrar` (y
      * `examen.asignar_auxiliar` si alguien mas atiende un aula). De cada
      * plantilla marcada guarda una copia del texto.

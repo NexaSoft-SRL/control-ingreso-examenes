@@ -59,7 +59,7 @@ final class EloquentRepartoGateway implements RepartoGateway
 
     public function repartir(int $examenId, int $usuarioId): RepartoData
     {
-        /** @var array{0: int, 1: int} $resultado */
+        /** @var array{0: int, 1: int, 2: list<int>} $resultado */
         $resultado = DB::transaction(function () use ($examenId, $usuarioId): array {
             // Bloquear las aulas del examen pone en fila dos repartos
             // simultaneos: el segundo ya ve a los ubicados por el primero.
@@ -90,17 +90,22 @@ final class EloquentRepartoGateway implements RepartoGateway
                 ->orderByRaw("translate(lower(estudiante.apellidos), 'áéíóúüñ', 'aeiouun')")
                 ->orderByRaw("translate(lower(estudiante.nombres), 'áéíóúüñ', 'aeiouun')")
                 ->orderBy('estudiante.id')
-                ->pluck('habilitacion.id')
+                ->pluck('habilitacion.estudiante_id', 'habilitacion.id')
                 ->all();
 
             $reparto = $this->regla->repartir(
                 $cargaPorAula,
-                array_values(array_map(fn (mixed $id): int => $this->entero($id), $pendientes)),
+                array_map(fn (mixed $id): int => $this->entero($id), array_keys($pendientes)),
             );
 
             $repartidos = 0;
+            $ubicados = [];
 
             foreach ($reparto as $aulaId => $habilitacionIds) {
+                foreach ($habilitacionIds as $habilitacionId) {
+                    $ubicados[] = $this->entero($pendientes[$habilitacionId] ?? 0);
+                }
+
                 foreach (array_chunk($habilitacionIds, self::LOTE) as $lote) {
                     $repartidos += DB::table('habilitaciones')
                         ->whereIn('id', $lote)
@@ -125,13 +130,14 @@ final class EloquentRepartoGateway implements RepartoGateway
                 );
             }
 
-            return [$repartidos, count($reparto)];
+            return [$repartidos, count($reparto), $ubicados];
         }, 3);
 
         return new RepartoData(
             repartidos: $resultado[0],
             aulasUsadas: $resultado[1],
             porAula: $this->porAula($examenId),
+            ubicados: $resultado[2],
         );
     }
 

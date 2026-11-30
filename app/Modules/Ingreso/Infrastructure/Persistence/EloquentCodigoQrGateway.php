@@ -385,6 +385,68 @@ final class EloquentCodigoQrGateway implements CodigoQrGateway
         return $this->credenciales($examenId, $consulta);
     }
 
+    public function destinatariosDeCambio(int $examenId, ?array $estudiantes): array
+    {
+        $consulta = DB::table('estudiantes as estudiante')
+            ->join('habilitaciones as habilitacion', static function (JoinClause $union) use ($examenId): void {
+                $union->on('habilitacion.estudiante_id', '=', 'estudiante.id')
+                    ->where('habilitacion.examen_id', $examenId)
+                    ->where('habilitacion.habilitado', true);
+            })
+            ->leftJoin('codigos_qr as codigo', static function (JoinClause $union) use ($examenId): void {
+                $union->on('codigo.estudiante_id', '=', 'estudiante.id')
+                    ->where('codigo.examen_id', $examenId);
+            })
+            ->leftJoin('aulas as aula', 'aula.id', '=', 'habilitacion.aula_id')
+            ->leftJoin('edificios as edificio', 'edificio.id', '=', 'aula.edificio_id')
+            ->whereExists(static function (Builder $inscripcion) use ($examenId): void {
+                $inscripcion->selectRaw('1')
+                    ->from('inscripciones as inscripcion')
+                    ->join('examen_grupo as incluido', 'incluido.grupo_id', '=', 'inscripcion.grupo_id')
+                    ->whereColumn('inscripcion.estudiante_id', 'estudiante.id')
+                    ->where('incluido.examen_id', $examenId)
+                    ->whereNull('inscripcion.baja_en');
+            })
+            ->select([
+                'estudiante.id as estudiante_id',
+                'estudiante.codigo_universitario',
+                'estudiante.nombres',
+                'estudiante.apellidos',
+                'codigo.token',
+                'codigo.enviado_en',
+                'aula.id as aula_id',
+                'aula.nombre as aula',
+                'aula.piso',
+                'aula.edificio_id',
+                'edificio.nombre as edificio',
+            ]);
+
+        if ($estudiantes !== null) {
+            $consulta->whereIn('estudiante.id', $estudiantes);
+        }
+
+        return $this->credenciales($examenId, $consulta);
+    }
+
+    public function existeExamen(int $examenId): bool
+    {
+        return DB::table('examenes')->where('id', $examenId)->exists();
+    }
+
+    public function seAcerca(int $examenId, int $dias): bool
+    {
+        $zona = config('umss.zona_horaria');
+        $zona = is_string($zona) ? $zona : 'America/La_Paz';
+        $hoy = now($zona)->toDateString();
+        $limite = now($zona)->addDays($dias)->toDateString();
+
+        return DB::table('examenes')
+            ->where('id', $examenId)
+            ->whereNull('finalizado_en')
+            ->whereBetween('fecha', [$hoy, $limite])
+            ->exists();
+    }
+
     /**
      * @return list<CredencialData>
      */

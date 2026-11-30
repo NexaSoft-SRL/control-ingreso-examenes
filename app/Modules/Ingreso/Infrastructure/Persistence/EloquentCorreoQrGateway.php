@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Ingreso\Infrastructure\Persistence;
 
 use App\Modules\Administracion\Application\Contracts\BitacoraGateway;
+use App\Modules\Examenes\Application\DTOs\CambioDeExamenData;
 use App\Modules\Ingreso\Application\Contracts\CorreoQrGateway;
 use App\Modules\Ingreso\Application\DTOs\AvisoData;
 use App\Modules\Ingreso\Application\DTOs\CredencialData;
 use App\Modules\Ingreso\Infrastructure\Mail\AvisoExamenMail;
+use App\Modules\Ingreso\Infrastructure\Mail\CambioExamenMail;
 use App\Modules\Ingreso\Infrastructure\Mail\CodigoQrMail;
 use App\Modules\Ingreso\Infrastructure\Mail\RecordatorioExamenMail;
 use Illuminate\Mail\Mailable;
@@ -105,6 +107,31 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
         );
     }
 
+    public function avisarCambio(
+        array $destinatarios,
+        CambioDeExamenData $cambio,
+        bool $examenExiste
+    ): int {
+        return $this->despachar(
+            $cambio->examenId,
+            $destinatarios,
+            null,
+            'CAMBIO_EXAMEN',
+            'examen.cambio.avisar',
+            'examenes',
+            '%d aviso(s) de cambio enviado(s) para el examen %d ('.$cambio->tipo.').',
+            static fn (
+                CredencialData $credencial,
+                int $envioId
+            ): Mailable => new CambioExamenMail(
+                $credencial,
+                $cambio,
+                $envioId
+            ),
+            $examenExiste,
+        );
+    }
+
     /**
      * @param  list<CredencialData>  $credenciales
      * @param  callable(CredencialData, int): Mailable  $correoDe
@@ -118,6 +145,7 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
         string $tabla,
         string $descripcion,
         callable $correoDe,
+        bool $examenExiste = true,
     ): int {
         /** @var list<array{envio: int, destinatario: string, credencial: CredencialData}> $envios */
         $envios = DB::transaction(function () use (
@@ -127,7 +155,8 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
             $tipo,
             $operacion,
             $tabla,
-            $descripcion
+            $descripcion,
+            $examenExiste
         ): array {
             $ahora = now();
             $envios = [];
@@ -140,7 +169,7 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
                     'envio' => DB::table('envios_correo')->insertGetId([
                         'tipo' => $tipo,
                         'destinatario' => $destinatario,
-                        'examen_id' => $examenId,
+                        'examen_id' => $examenExiste ? $examenId : null,
                         'estudiante_id' => $credencial->estudianteId,
                         'estado' => 'PENDIENTE',
                         'solicitado_por' => $usuarioId,
@@ -156,7 +185,7 @@ final class EloquentCorreoQrGateway implements CorreoQrGateway
                 $usuarioId,
                 $operacion,
                 $tabla,
-                $examenId,
+                $examenExiste ? $examenId : null,
                 sprintf(
                     $descripcion,
                     count($envios),

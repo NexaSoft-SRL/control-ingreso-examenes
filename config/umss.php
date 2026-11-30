@@ -35,6 +35,10 @@ return [
     // media hora o una hora, pero no quedan abiertos para siempre.
     'margen_cierre_minutos' => (int) env('UMSS_MARGEN_CIERRE', 60),
 
+    // Avisar por correo a los estudiantes habilitados cuando el examen se
+    // posterga, se reprograma, se cancela o cambia su aula.
+    'avisar_cambios' => (bool) env('UMSS_AVISAR_CAMBIOS', true),
+
     // El cierre automatico se asienta al terminar una peticion web (como mucho
     // cada 30 segundos): el servidor no tiene tareas programadas.
     'cierre_automatico' => (bool) env('UMSS_CIERRE_AUTOMATICO', true),
