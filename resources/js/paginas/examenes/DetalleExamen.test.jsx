@@ -365,7 +365,7 @@ describe('DetalleExamen · el asistente prepara los exámenes que aún no se tom
         expect(await screen.findByText('Estoy en /examenes/nuevo?examen=24&paso=qr')).toBeVisible();
     });
 
-    it('con todo listo abre en «Listo»', async () => {
+    it('con todo listo abre en «Resumen»', async () => {
         examenes = [
             examen({
                 rendido: false,

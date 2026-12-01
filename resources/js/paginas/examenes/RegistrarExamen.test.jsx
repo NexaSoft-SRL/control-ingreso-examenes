@@ -659,7 +659,7 @@ describe('RegistrarExamen · paso 1, examen', () => {
             within(pasos)
                 .getAllByRole('listitem')
                 .map((p) => p.textContent)
-        ).toEqual(['Examen', 'Grupos', 'Aulas', 'Equipo', 'Listo', 'Habilitar', 'Códigos QR']);
+        ).toEqual(['Examen', 'Grupos', 'Aulas', 'Equipo', 'Resumen', 'Habilitar', 'Códigos QR']);
     });
 
     it('un examen nuevo empieza con la fecha de hoy y la primera hora de la mañana', async () => {
@@ -2474,7 +2474,7 @@ describe('RegistrarExamen · edición', () => {
             ).toBeVisible();
         });
 
-        it('eliminar está en «Listo», con confirmación', async () => {
+        it('eliminar está en «Resumen», con confirmación', async () => {
             montar('/examenes/nuevo?examen=4&paso=4');
 
             fireEvent.click(await screen.findByRole('button', { name: 'Eliminar examen' }));
