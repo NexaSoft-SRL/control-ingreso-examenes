@@ -444,22 +444,90 @@ describe('Aulas y mapa', () => {
         expect(resaltados(container)).toHaveLength(0);
     });
 
-    it('es de consulta: sin acciones para crear, editar ni eliminar, y sin escrituras (criterios 10 y 11)', async () => {
+    it('solo ofrece sumar ambientes: sin editar ni eliminar, y sin escrituras al recorrerla (criterios 10 y 11)', async () => {
         await montarCargada();
         fireEvent.click(filaEdificio('Edificio Académico 2'));
         fireEvent.click(pestana('Aulas'));
 
         expect(
             screen.queryByRole('button', {
-                name: /nuev|crear|agregar|registrar|editar|modificar|eliminar|borrar|guardar/i,
+                name: /editar|modificar|eliminar|borrar|guardar/i,
             })
         ).toBeNull();
+        expect(screen.getByRole('button', { name: /Nuevo ambiente/ })).toBeVisible();
         expect(screen.queryByRole('link')).toBeNull();
         expect(document.querySelector('form')).toBeNull();
         expect(document.body.textContent).not.toMatch(SIN_DATO);
         ['post', 'put', 'patch', 'delete'].forEach((metodo) =>
             expect(api[metodo]).not.toHaveBeenCalled()
         );
+    });
+
+    it('la administración crea un coliseo: lo envía, avisa y lo muestra en la lista de aulas', async () => {
+        const creado = {
+            id: 900,
+            nombre: 'Coliseo central',
+            tipo: 'COLISEO',
+            edificio_id: null,
+            edificio: null,
+            piso: null,
+            facultad: null,
+        };
+        simular({
+            'POST /aulas': { data: creado },
+        });
+        await montarCargada();
+        simular({
+            'GET /aulas': { data: [creado, ...AULAS] },
+            'POST /aulas': { data: creado },
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: /Nuevo ambiente/ }));
+        const dialogo = within(screen.getByRole('dialog', { name: 'Nuevo ambiente' }));
+        fireEvent.change(dialogo.getByLabelText(/^Nombre/), {
+            target: { value: 'Coliseo central' },
+        });
+        fireEvent.click(dialogo.getByRole('button', { name: 'Crear ambiente' }));
+
+        expect(await screen.findByText('Coliseo creado')).toBeVisible();
+        expect(api.post).toHaveBeenCalledWith('/aulas', {
+            nombre: 'Coliseo central',
+            tipo: 'COLISEO',
+            edificio_id: null,
+            piso: null,
+        });
+        const fila = await within(listaAulas()).findByText('Coliseo central');
+        expect(fila.closest('li')).toHaveTextContent('Coliseo');
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('un nombre repetido se dice en el campo y el diálogo sigue abierto', async () => {
+        simular({
+            'POST /aulas': errorHttp(422, {
+                message: 'Ya existe un ambiente con ese nombre.',
+                errors: { nombre: ['Ya existe un ambiente con ese nombre.'] },
+            }),
+        });
+        await montarCargada();
+
+        fireEvent.click(screen.getByRole('button', { name: /Nuevo ambiente/ }));
+        const dialogo = within(screen.getByRole('dialog', { name: 'Nuevo ambiente' }));
+        fireEvent.change(dialogo.getByLabelText(/^Nombre/), { target: { value: '617' } });
+        fireEvent.click(dialogo.getByRole('button', { name: 'Crear ambiente' }));
+
+        expect(await dialogo.findByText('Ya existe un ambiente con ese nombre.')).toBeVisible();
+        expect(screen.getByRole('dialog', { name: 'Nuevo ambiente' })).toBeVisible();
+    });
+
+    it('sin nombre no envía nada', async () => {
+        await montarCargada();
+
+        fireEvent.click(screen.getByRole('button', { name: /Nuevo ambiente/ }));
+        const dialogo = within(screen.getByRole('dialog', { name: 'Nuevo ambiente' }));
+        fireEvent.click(dialogo.getByRole('button', { name: 'Crear ambiente' }));
+
+        expect(await dialogo.findByText('Indique el nombre')).toBeVisible();
+        expect(api.post).not.toHaveBeenCalled();
     });
 
     it('al volver a abrir la vista pide otra vez las aulas (criterio 11)', async () => {

@@ -1,7 +1,9 @@
 import PropTypes from 'prop-types';
 import { useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import usarConsulta from '../../api/usarConsulta';
 import usarEdificios from '../../api/usarEdificios';
+import { useAviso } from '../../componentes/Aviso';
 import Boton from '../../componentes/Boton';
 import Campo from '../../componentes/Campo';
 import Encabezado from '../../componentes/Encabezado';
@@ -12,6 +14,7 @@ import Paginacion, { usePaginas } from '../../componentes/Paginacion';
 import Tarjeta from '../../componentes/Tarjeta';
 import { usarFacultades } from '../../sesion/SesionContexto';
 import { normalizar, plural } from '../../utiles/texto';
+import NuevoAmbiente, { etiquetaDeTipo } from './NuevoAmbiente';
 
 const POR_PAGINA = 12;
 const FOCO =
@@ -51,6 +54,8 @@ function Vista({ onReintentar }) {
     const [edificioId, setEdificioId] = useState(null);
     const [aula, setAula] = useState(null);
     const [lista, setLista] = useState('edificios');
+    const [creando, setCreando] = useState(false);
+    const [aviso, avisar] = useAviso();
     const detalle = useRef(null);
 
     const edificios = mapa.edificios;
@@ -112,7 +117,25 @@ function Vista({ onReintentar }) {
             <Encabezado
                 titulo="Aulas y mapa"
                 subtitulo={`${actual ? actual.nombre : 'Campus completo'} · ${plural(deLaFacultad.length, 'edificio')} · ${plural(aulasDeLaFacultad.length, 'aula')}`}
-            />
+            >
+                <Boton type="button" onClick={() => setCreando(true)}>
+                    <Plus className="h-4 w-4" aria-hidden="true" /> Nuevo ambiente
+                </Boton>
+            </Encabezado>
+            {creando && (
+                <NuevoAmbiente
+                    edificios={edificios}
+                    onCerrar={() => setCreando(false)}
+                    onCreado={(creado) => {
+                        setCreando(false);
+                        setLista('aulas');
+                        setBusqueda(creado.nombre);
+                        consulta.recargar();
+                        avisar(`${etiquetaDeTipo(creado.tipo) ?? 'Ambiente'} creado`);
+                    }}
+                />
+            )}
+            {aviso}
 
             <FiltroFacultad
                 valor={facultad}
@@ -332,7 +355,13 @@ function Vista({ onReintentar }) {
                                                     {a.edificio ?? 'Sin edificio'}
                                                 </span>
                                                 <span className="block truncate text-xs text-slate-600">
-                                                    {[a.facultad, a.piso]
+                                                    {[
+                                                        a.tipo && a.tipo !== 'AULA'
+                                                            ? etiquetaDeTipo(a.tipo)
+                                                            : null,
+                                                        a.facultad,
+                                                        a.piso,
+                                                    ]
                                                         .filter(Boolean)
                                                         .join(' · ')}
                                                 </span>
