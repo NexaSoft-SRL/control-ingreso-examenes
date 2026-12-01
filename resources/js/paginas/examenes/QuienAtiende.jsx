@@ -106,7 +106,7 @@ export function AuxiliarNuevo({ onAgregado, onAviso }) {
     return (
         <>
             <h3 className="mb-2 text-sm font-semibold text-slate-800">Auxiliar nuevo</h3>
-            <div key={vuelta} className="grid gap-3 sm:grid-cols-2 sm:items-start">
+            <div key={vuelta} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
                 <Campo
                     etiqueta="Nombres"
                     requerido
@@ -152,14 +152,16 @@ export function AuxiliarNuevo({ onAgregado, onAviso }) {
                     error={errores.codigo_universitario}
                     validar={(v) => (CODIGO.test(v.trim()) ? null : 'Entre 5 y 10 dígitos')}
                 />
+            </div>
+            <div className="mt-3 flex justify-end">
                 <Boton
                     type="button"
                     variante="secundario"
-                    className="min-h-11 sm:mt-[1.625rem]"
+                    className="min-h-11"
                     cargando={enviando}
                     onClick={agregar}
                 >
-                    <UserPlus className="h-4 w-4" /> Agregar
+                    <UserPlus className="h-4 w-4" /> Agregar auxiliar
                 </Boton>
             </div>
         </>
