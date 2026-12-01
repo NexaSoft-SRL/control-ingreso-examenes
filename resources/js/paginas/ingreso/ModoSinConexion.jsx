@@ -22,6 +22,10 @@ const RENOVAR_MS = 20 * 60 * 1000;
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
+// «21:05», la hora en que se guardó la lista.
+const horaLocal = (ms) =>
+    new Date(ms).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false });
+
 // El modo sin conexión del puesto: se prepara solo mientras hay internet,
 // envía lo decidido al volver la conexión y cierra su sesión al salir de la
 // puerta. `cambio` sube cada vez que el puesto decide sin conexión.
@@ -59,7 +63,7 @@ export default function ModoSinConexion({ aulaId, enLinea, cambio, examenId, con
             try {
                 const hecho = await prepararSinConexion(api, aulaId);
                 ultimaCarga.current = Date.now();
-                if (manual && hecho.guardada) avisar('Listo para trabajar sin conexión');
+                if (manual && hecho.guardada) avisar('Lista guardada · puede seguir sin internet');
                 if (manual && hecho.motivo === 'PENDIENTES')
                     avisar('Primero se envía lo pendiente', 'error');
                 if (hecho.motivo === 'ALMACENAMIENTO')
@@ -139,16 +143,16 @@ export default function ModoSinConexion({ aulaId, enLinea, cambio, examenId, con
         <div className="rounded-xl border border-slate-200 bg-white p-3">
             <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                    <WifiOff className="h-4 w-4 text-slate-500" aria-hidden="true" /> Modo sin
-                    conexión
+                    <WifiOff className="h-4 w-4 text-slate-500" aria-hidden="true" /> Si se cae el
+                    internet
                 </p>
                 {estado.preparado && estado.vigente ? (
                     <Insignia tono="exito" punto>
-                        Listo
+                        Puede seguir
                     </Insignia>
                 ) : (
                     <Insignia tono="advertencia">
-                        {estado.preparado ? 'De otro día' : 'Sin preparar'}
+                        {estado.preparado ? 'Datos de otro día' : 'Sin guardar'}
                     </Insignia>
                 )}
             </div>
@@ -179,6 +183,7 @@ export default function ModoSinConexion({ aulaId, enLinea, cambio, examenId, con
             {estado.preparado && (
                 <p className="mt-1 text-xs text-slate-600">
                     {plural(estado.estudiantes, 'estudiante guardado', 'estudiantes guardados')}
+                    {estado.guardadoMs !== null && ` · ${horaLocal(estado.guardadoMs)}`}
                     {estado.pendientes > 0 &&
                         ` · ${plural(estado.pendientes, 'lectura por enviar', 'lecturas por enviar')}`}
                 </p>
@@ -219,7 +224,7 @@ export default function ModoSinConexion({ aulaId, enLinea, cambio, examenId, con
                         ) : (
                             <CloudDownload className="h-4 w-4" aria-hidden="true" />
                         ))}
-                    {estado.preparado ? 'Actualizar' : 'Preparar'}
+                    {estado.preparado ? 'Actualizar lista' : 'Guardar lista'}
                 </Boton>
                 {estado.pendientes > 0 && (
                     <Boton type="button" tamano="chico" disabled={!enLinea} onClick={enviar}>
