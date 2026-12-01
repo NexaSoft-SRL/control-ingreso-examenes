@@ -157,7 +157,11 @@ describe('Login', () => {
             )
         ).toBeInTheDocument();
         intentar('nadie.existe');
-        expect(await screen.findByText('Usuario o contraseña incorrectos')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'Usuario o contraseña incorrectos · revise el nombre y apellido'
+            )
+        ).toBeInTheDocument();
     });
 
     it('muestra el bloqueo con sus minutos', async () => {
@@ -198,7 +202,11 @@ describe('Login', () => {
             await screen.findByText('Contraseña temporal vencida · pida otra a la administración')
         ).toBeInTheDocument();
         intentar();
-        expect(await screen.findByText('No se pudo iniciar sesión')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'El servidor tuvo un problema · intente de nuevo en unos minutos'
+            )
+        ).toBeInTheDocument();
     });
 
     it('recuperar contraseña pide el usuario y envía el enlace', async () => {
