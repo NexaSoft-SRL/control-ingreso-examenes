@@ -62,9 +62,9 @@ final class CrearAmbienteTest extends TestCase
         $this->aula('680J');
         $this->actingAs($cuenta)->postJson('/api/aulas', ['nombre' => 'Cancha 1', 'tipo' => 'CANCHA'])->assertCreated();
 
-        $tipos = collect($this->actingAs($cuenta)->getJson('/api/aulas')->assertOk()->json('data'))
-            ->pluck('tipo', 'nombre')
-            ->all();
+        $filas = $this->actingAs($cuenta)->getJson('/api/aulas')->assertOk()->json('data');
+        self::assertIsArray($filas);
+        $tipos = array_column($filas, 'tipo', 'nombre');
 
         $this->assertSame(['680J' => 'AULA', 'Cancha 1' => 'CANCHA'], $tipos);
     }

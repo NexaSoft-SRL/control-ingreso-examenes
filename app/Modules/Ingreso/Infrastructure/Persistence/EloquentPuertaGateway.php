@@ -188,6 +188,35 @@ final class EloquentPuertaGateway implements PuertaGateway
             ->orderBy('examen.id')
             ->get();
 
+        return $this->aulasDeFilas($filas);
+    }
+
+    public function aulasDelExamen(int $examenId): array
+    {
+        $filas = $this->delDia($this->examenes())
+            ->where('examen.id', $examenId)
+            ->join('examen_aula as asignada', 'asignada.examen_id', '=', 'examen.id')
+            ->join('aulas as aula', 'aula.id', '=', 'asignada.aula_id')
+            ->leftJoin('edificios as edificio', 'edificio.id', '=', 'aula.edificio_id')
+            ->addSelect([
+                'aula.id as aula_id',
+                'aula.nombre as aula_nombre',
+                'aula.piso as aula_piso',
+                'aula.edificio_id as aula_edificio_id',
+                'edificio.nombre as aula_edificio',
+            ])
+            ->orderBy('aula.nombre')
+            ->get();
+
+        return $this->aulasDeFilas($filas);
+    }
+
+    /**
+     * @param  iterable<object>  $filas
+     * @return list<array{aula: AulaData, examen: ExamenData}>
+     */
+    private function aulasDeFilas(iterable $filas): array
+    {
         $aulas = [];
 
         foreach ($filas as $fila) {

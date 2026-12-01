@@ -769,9 +769,10 @@ function Resumen({ examen, recien = false, onAviso, onElegirAulas, onHabilitar, 
                                             onClick={() =>
                                                 setAcceso({ id: a.aula_id, nombre: a.nombre })
                                             }
-                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 ${a.usa_codigo || generados.includes(a.aula_id) ? 'text-primary-700' : 'text-slate-600'} ${FOCO}`}
+                                            className={`flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium hover:bg-slate-50 ${a.usa_codigo || generados.includes(a.aula_id) ? 'border-primary-200 text-primary-700' : 'border-slate-300 text-slate-700'} ${FOCO}`}
                                         >
-                                            <KeyRound className="h-4 w-4" />
+                                            <KeyRound className="h-4 w-4" aria-hidden="true" />{' '}
+                                            Código
                                         </button>
                                     </li>
                                 ))}
