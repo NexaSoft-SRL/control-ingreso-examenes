@@ -278,7 +278,7 @@ final class EloquentAccesoAulaGateway implements AccesoAulaGateway
 
             [$operacion, $texto] = match (true) {
                 $estado === 'RECHAZADO' => ['acceso_aula.rechazar', '%s no fue autorizado a controlar el aula %s.'],
-                $estado === 'CORTADO' => ['acceso_aula.cortar', 'Se cortó el acceso de %s al aula %s.'],
+                $estado === 'CORTADO' => ['acceso_aula.cortar', 'Se retiró el acceso de %s al aula %s.'],
                 $anterior === 'AUTORIZADO' => ['acceso_aula.trasladar', '%s pasó a controlar el aula %s.'],
                 default => ['acceso_aula.autorizar', '%s fue autorizado a controlar el aula %s.'],
             };

@@ -6,6 +6,7 @@ import { erroresDe, mensajeDe } from '../../api/errores';
 import usarSondeo from '../../api/usarSondeo';
 import { useAviso } from '../../componentes/Aviso';
 import Boton from '../../componentes/Boton';
+import CodigoDeAula from '../examenes/CodigoDeAula';
 import Dialogo from '../../componentes/Dialogo';
 import Insignia from '../../componentes/Insignia';
 import Seleccion from '../../componentes/Seleccion';
@@ -45,6 +46,7 @@ export default function ControlDelExamen({ examenId, abierto, onCambio }) {
     const [elegidas, setElegidas] = useState({});
     const [enCurso, setEnCurso] = useState(null);
     const [error, setError] = useState(null);
+    const [verCodigo, setVerCodigo] = useState(false);
     const control = usarSondeo(`/examenes/${examenId}/control`, {
         intervalo: INTERVALO,
         activa: abierto,
@@ -121,6 +123,19 @@ export default function ControlDelExamen({ examenId, abierto, onCambio }) {
 
     return (
         <>
+            <div className="flex justify-end">
+                <Boton type="button" variante="secundario" onClick={() => setVerCodigo(true)}>
+                    <KeyRound className="h-4 w-4" aria-hidden="true" />
+                    Código para ayudantes
+                </Boton>
+            </div>
+            {verCodigo && (
+                <CodigoDeAula
+                    examenId={examenId}
+                    onCerrar={() => setVerCodigo(false)}
+                    onAviso={avisar}
+                />
+            )}
             {pendientes.length > 0 && (
                 <section
                     aria-label="Accesos por autorizar"
@@ -268,10 +283,10 @@ export default function ControlDelExamen({ examenId, abierto, onCambio }) {
                                                     tamano="chico"
                                                     className="text-danger-700"
                                                     disabled={enCurso !== null}
-                                                    aria-label={`Cortar el acceso de ${x.nombre}`}
+                                                    aria-label={`Quitar el acceso de ${x.nombre}`}
                                                     onClick={() => resolver(x, 'cortar')}
                                                 >
-                                                    Cortar
+                                                    Quitar acceso
                                                 </Boton>
                                             </span>
                                         </li>

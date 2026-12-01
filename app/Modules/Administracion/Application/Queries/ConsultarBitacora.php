@@ -66,7 +66,7 @@ final readonly class ConsultarBitacora
         'acceso_aula.solicitar' => 'Pidió controlar con el código del examen',
         'acceso_aula.autorizar' => 'Autorizó un acceso con código',
         'acceso_aula.rechazar' => 'Rechazó un acceso con código',
-        'acceso_aula.cortar' => 'Cortó un acceso con código',
+        'acceso_aula.cortar' => 'Quitó un acceso con código',
         'acceso_aula.trasladar' => 'Movió un acceso con código de aula',
         'acceso_aula.cambiar_aula' => 'El ayudante con código cambió de aula',
         'puerta.cambiar_aula' => 'Cambió de aula en la puerta',

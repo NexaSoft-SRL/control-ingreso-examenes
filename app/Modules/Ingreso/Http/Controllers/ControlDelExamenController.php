@@ -25,7 +25,7 @@ final class ControlDelExamenController
     private const AVISOS = [
         'AUTORIZADO' => 'Acceso autorizado.',
         'RECHAZADO' => 'Acceso rechazado.',
-        'CORTADO' => 'Acceso cortado.',
+        'CORTADO' => 'Acceso retirado.',
     ];
 
     public function show(int $examen, ConsultarControlDelExamen $consultar): JsonResponse

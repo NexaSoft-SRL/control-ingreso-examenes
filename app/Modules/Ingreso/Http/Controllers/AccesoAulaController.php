@@ -83,7 +83,7 @@ final class AccesoAulaController
             return response()->json([
                 'message' => match ($acceso?->estado) {
                     'RECHAZADO' => 'El docente no autorizó el acceso.',
-                    'CORTADO' => 'El docente cortó el acceso.',
+                    'CORTADO' => 'El docente retiró tu acceso.',
                     default => 'No hay una sesión activa.',
                 },
                 'estado' => $acceso === null ? 'cerrado' : mb_strtolower($acceso->estado),

@@ -149,7 +149,7 @@ final class AccesoConCodigoDeAulaTest extends TestCase
         $this->getJson("/api/puerta/aulas/{$this->otra->id}")->assertUnauthorized();
         $this->getJson('/api/auth/codigo-aula')
             ->assertUnauthorized()
-            ->assertJsonPath('message', 'El docente cortó el acceso.');
+            ->assertJsonPath('message', 'El docente retiró tu acceso.');
 
         $this->entrar('482913', 'Mamani Luis')->assertOk();
         $otroId = $this->ultimoAcceso();
