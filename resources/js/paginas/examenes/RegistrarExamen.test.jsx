@@ -505,7 +505,7 @@ beforeEach(() => {
             data: { id: 40, nombre: data.nombre, usuario: 'nuevo.auxiliar', mio: true },
             message: 'Auxiliar agregado.',
         }),
-        'GET /examenes/*/aulas/*/codigo': () => ({
+        'GET /examenes/*/codigo': () => ({
             data: {
                 codigo,
                 generado_en: codigo ? '2026-11-20T10:00:00-04:00' : null,
@@ -513,7 +513,7 @@ beforeEach(() => {
                 examen: '2026-11-23 14:15',
             },
         }),
-        'POST /examenes/*/aulas/*/codigo': () => {
+        'POST /examenes/*/codigo': () => {
             const anterior = codigo;
             codigo = '771204';
             return {
@@ -1725,22 +1725,22 @@ describe('RegistrarExamen · paso 4, quién atiende', () => {
     });
 });
 
-describe('RegistrarExamen · código de acceso del aula', () => {
-    it('muestra el código del aula, lo copia y lo regenera', async () => {
+describe('RegistrarExamen · código de acceso del examen', () => {
+    it('muestra el código del examen, lo copia y lo regenera', async () => {
         const writeText = vi.fn().mockResolvedValue();
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
         detalle = { ...detalle, propio: false };
         montar('/examenes/nuevo?examen=4');
         await screen.findByText(/Registrado por/);
 
-        pulsar('Código de acceso del aula 691B');
+        pulsar('Código de acceso del examen');
 
-        const dialogo = await screen.findByRole('dialog', { name: 'Código de acceso · Aula 691B' });
+        const dialogo = await screen.findByRole('dialog', { name: 'Código del examen' });
         expect(await within(dialogo).findByLabelText('Código')).toHaveTextContent('482913');
         expect(
             within(dialogo).getByText('Vargas Arce Sergio · lunes 23 de noviembre, 14:15')
         ).toBeInTheDocument();
-        expect(api.get).toHaveBeenCalledWith('/examenes/4/aulas/32/codigo', expect.anything());
+        expect(api.get).toHaveBeenCalledWith('/examenes/4/codigo', expect.anything());
 
         fireEvent.click(within(dialogo).getByRole('button', { name: /Copiar/ }));
         expect(await screen.findByText('Código copiado')).toBeInTheDocument();
@@ -1755,7 +1755,7 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         ).toBeInTheDocument();
         fireEvent.click(within(dialogo).getByRole('button', { name: /Regenerar/ }));
         expect(await screen.findByText('Código regenerado')).toBeInTheDocument();
-        expect(api.post).toHaveBeenCalledWith('/examenes/4/aulas/32/codigo');
+        expect(api.post).toHaveBeenCalledWith('/examenes/4/codigo');
         expect(within(dialogo).getByLabelText('Código')).toHaveTextContent('771204');
 
         fireEvent.click(within(dialogo).getAllByRole('button', { name: 'Cerrar' })[0]);
@@ -1771,11 +1771,11 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         };
         montar('/examenes/nuevo?examen=4');
         await screen.findByText(/Registrado por/);
-        const llave = screen.getByRole('button', { name: 'Código de acceso del aula 691B' });
+        const llave = screen.getByRole('button', { name: 'Código de acceso del examen' });
         expect(llave).toHaveClass('text-slate-700');
 
         fireEvent.click(llave);
-        const dialogo = await screen.findByRole('dialog', { name: 'Código de acceso · Aula 691B' });
+        const dialogo = await screen.findByRole('dialog', { name: 'Código del examen' });
 
         expect(await within(dialogo).findByText('Sin código')).toBeInTheDocument();
         expect(
@@ -1793,7 +1793,7 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         fireEvent.click(within(dialogo).getByRole('button', { name: /Generar/ }));
 
         expect(await screen.findByText('Código generado')).toBeInTheDocument();
-        expect(api.post).toHaveBeenCalledWith('/examenes/4/aulas/32/codigo');
+        expect(api.post).toHaveBeenCalledWith('/examenes/4/codigo');
         expect(within(dialogo).getByLabelText('Código')).toHaveTextContent('771204');
         expect(within(dialogo).getByRole('button', { name: /Copiar/ })).toBeEnabled();
         expect(within(dialogo).getByRole('button', { name: /Regenerar/ })).toBeEnabled();
@@ -1806,7 +1806,7 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         detalle = { ...detalle, propio: false };
         montar('/examenes/nuevo?examen=4');
         await screen.findByText(/Registrado por/);
-        pulsar('Código de acceso del aula 691B');
+        pulsar('Código de acceso del examen');
         const dialogo = await screen.findByRole('dialog');
         await within(dialogo).findByText('Sin código');
 
@@ -1821,7 +1821,7 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         expect(within(dialogo).getByText('Sin código')).toBeInTheDocument();
     });
 
-    it('tras registrar, el resumen da el código de cada aula', async () => {
+    it('tras registrar, el resumen da el código del examen', async () => {
         montar();
         await irAAulas();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Aula 691B' }));
@@ -1830,24 +1830,22 @@ describe('RegistrarExamen · código de acceso del aula', () => {
 
         pulsar('Registrar examen');
         await screen.findByText('Examen registrado');
-        pulsar('Código de acceso del aula 691B');
+        pulsar('Código de acceso del examen');
 
         expect(await screen.findByLabelText('Código')).toHaveTextContent('482913');
-        expect(api.get).toHaveBeenCalledWith('/examenes/9/aulas/32/codigo', expect.anything());
+        expect(api.get).toHaveBeenCalledWith('/examenes/9/codigo', expect.anything());
     });
 
     it('si el código no carga ofrece reintentar', async () => {
         detalle = { ...DETALLE, propio: false };
         montar('/examenes/nuevo?examen=4');
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Código de acceso del aula 691B' })
-        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Código de acceso del examen' }));
         const dialogo = await screen.findByRole('dialog');
         await within(dialogo).findByLabelText('Código');
         fireEvent.click(within(dialogo).getAllByRole('button', { name: 'Cerrar' })[0]);
 
         api.get.mockRejectedValueOnce(errorHttp(500));
-        pulsar('Código de acceso del aula 691B');
+        pulsar('Código de acceso del examen');
         const otro = await screen.findByRole('dialog');
         expect(within(otro).getByRole('button', { name: /Generar/ })).toBeDisabled();
         expect(within(otro).queryByRole('button', { name: /Copiar/ })).not.toBeInTheDocument();

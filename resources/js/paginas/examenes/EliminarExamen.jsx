@@ -81,8 +81,8 @@ export default function EliminarExamen({ examen, onCerrar, onEliminado }) {
                                 examen.codigos_aula > 0 &&
                                     plural(
                                         examen.codigos_aula,
-                                        'código de aula',
-                                        'códigos de aula'
+                                        'código de acceso',
+                                        'códigos de acceso'
                                     ),
                             ]
                                 .filter(Boolean)

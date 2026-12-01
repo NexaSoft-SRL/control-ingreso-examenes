@@ -268,7 +268,8 @@ describe('EnCurso', () => {
         ).toBeVisible();
         expect(propia.getByText('Blanco Coca Leticia')).toBeVisible();
         expect(propia.getByText('Lucía Peredo Soliz, Sergio Vargas Camacho')).toBeVisible();
-        expect(propia.getByText('Código de acceso')).toBeVisible();
+        // El código es del examen, no de cada aula: la tarjeta no lo repite.
+        expect(propia.queryByText('Código de acceso')).not.toBeInTheDocument();
         expect(propia.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
 
         const auxiliar = within(tarjetaDe('691E'));

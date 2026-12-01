@@ -37,7 +37,7 @@ CabeceraAcceso.propTypes = {
 // (para quien controla el ingreso sin cuenta) o como estudiante.
 const TIPOS_DE_ACCESO = [
     { clave: 'cuenta', texto: 'Con cuenta', a: '/login' },
-    { clave: 'codigo', texto: 'Código de aula', a: '/acceso-aula' },
+    { clave: 'codigo', texto: 'Con código', a: '/acceso-aula' },
     { clave: 'estudiante', texto: 'Estudiante', a: '/estudiante/ingreso' },
 ];
 

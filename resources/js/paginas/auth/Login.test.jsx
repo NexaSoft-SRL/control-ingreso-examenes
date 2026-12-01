@@ -44,14 +44,14 @@ describe('Login', () => {
         expect(screen.queryByText(/correo/i)).not.toBeInTheDocument();
     });
 
-    it('separa entrar con cuenta, con código de aula y como estudiante', () => {
+    it('separa entrar con cuenta, con código del examen y como estudiante', () => {
         montar();
         const tipos = screen.getByRole('navigation', { name: 'Tipo de acceso' });
         expect(within(tipos).getByRole('link', { name: 'Con cuenta' })).toHaveAttribute(
             'aria-current',
             'page'
         );
-        expect(within(tipos).getByRole('link', { name: 'Código de aula' })).toHaveAttribute(
+        expect(within(tipos).getByRole('link', { name: 'Con código' })).toHaveAttribute(
             'href',
             '/acceso-aula'
         );

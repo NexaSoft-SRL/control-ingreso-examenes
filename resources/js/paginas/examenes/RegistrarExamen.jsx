@@ -664,12 +664,9 @@ FilaAula.propTypes = {
 // el docente de un grupo incluido, que no lo modifica.
 function Resumen({ examen, recien = false, onAviso, onElegirAulas, onHabilitar, onEliminar }) {
     const { puede } = usarSesion();
-    const [acceso, setAcceso] = useState(null);
-    const [generados, setGenerados] = useState([]);
-    const anotar = useCallback(
-        (id) => setGenerados((previos) => (previos.includes(id) ? previos : [...previos, id])),
-        []
-    );
+    const [verCodigo, setVerCodigo] = useState(false);
+    const [codigoGenerado, setCodigoGenerado] = useState(false);
+    const anotar = useCallback(() => setCodigoGenerado(true), []);
     const navegar = useNavigate();
     const [saliendo, setSaliendo] = useState(null);
     const grupos = examen.grupos_detalle ?? [];
@@ -762,21 +759,26 @@ function Resumen({ examen, recien = false, onAviso, onElegirAulas, onHabilitar, 
                                                 </span>
                                             )}
                                         </span>
-                                        <button
-                                            type="button"
-                                            aria-label={`Código de acceso del aula ${a.nombre}`}
-                                            title="Código de acceso"
-                                            onClick={() =>
-                                                setAcceso({ id: a.aula_id, nombre: a.nombre })
-                                            }
-                                            className={`flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium hover:bg-slate-50 ${a.usa_codigo || generados.includes(a.aula_id) ? 'border-primary-200 text-primary-700' : 'border-slate-300 text-slate-700'} ${FOCO}`}
-                                        >
-                                            <KeyRound className="h-4 w-4" aria-hidden="true" />{' '}
-                                            Código
-                                        </button>
                                     </li>
                                 ))}
                             </ul>
+                        </div>
+                    )}
+                    {aulas.length > 0 && (
+                        <div className="mt-1 flex items-center gap-2 text-sm text-slate-700">
+                            <KeyRound className="h-4 w-4 shrink-0 text-slate-500" />
+                            <span className="min-w-0 flex-1 font-medium">
+                                Código para ayudantes sin cuenta
+                            </span>
+                            <button
+                                type="button"
+                                aria-label="Código de acceso del examen"
+                                title="Código de acceso del examen"
+                                onClick={() => setVerCodigo(true)}
+                                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium hover:bg-slate-50 ${aulas.some((a) => a.usa_codigo) || codigoGenerado ? 'border-primary-200 text-primary-700' : 'border-slate-300 text-slate-700'} ${FOCO}`}
+                            >
+                                Ver código
+                            </button>
                         </div>
                     )}
                     <div className="mt-1 flex items-start gap-2 text-sm text-slate-700">
@@ -890,12 +892,10 @@ function Resumen({ examen, recien = false, onAviso, onElegirAulas, onHabilitar, 
                         </Link>
                     )}
             </div>
-            {acceso && (
+            {verCodigo && (
                 <CodigoDeAula
-                    key={acceso.id}
                     examenId={examen.id}
-                    aula={acceso}
-                    onCerrar={() => setAcceso(null)}
+                    onCerrar={() => setVerCodigo(false)}
                     onAviso={onAviso}
                     onGenerado={anotar}
                 />

@@ -17,12 +17,12 @@ function momento(texto) {
     return [fechaLarga(fecha), hora].filter(Boolean).join(', ');
 }
 
-// El código con el que entra al punto de control quien atiende el aula sin
-// cuenta (rutas 52 y 53). Consultarlo no lo crea: sin código se ofrece
-// «Generar»; con código, «Copiar» y «Regenerar», que deja sin efecto el
-// anterior. Se monta solo con un aula elegida.
-export default function CodigoDeAula({ examenId, aula, onCerrar, onAviso, onGenerado }) {
-    const ruta = `/examenes/${examenId}/aulas/${aula.id}/codigo`;
+// El código del examen: con él entra al punto de control quien ayuda sin
+// cuenta, y el docente lo autoriza. Consultarlo no lo crea: sin código se
+// ofrece «Generar»; con código, «Copiar» y «Regenerar», que deja sin efecto el
+// anterior.
+export default function CodigoDeAula({ examenId, onCerrar, onAviso, onGenerado }) {
+    const ruta = `/examenes/${examenId}/codigo`;
     const consulta = usarConsulta(ruta);
     const [generado, setGenerado] = useState(null);
     const [enviando, setEnviando] = useState(false);
@@ -31,10 +31,10 @@ export default function CodigoDeAula({ examenId, aula, onCerrar, onAviso, onGene
     const acceso = generado ?? consulta.datos ?? null;
     const hay = Boolean(acceso?.codigo);
 
-    // El aula pasa a tener código cuando lo tiene de verdad.
+    // El examen pasa a tener código cuando lo tiene de verdad.
     useEffect(() => {
-        if (hay) onGenerado?.(aula.id);
-    }, [hay, aula.id, onGenerado]);
+        if (hay) onGenerado?.();
+    }, [hay, onGenerado]);
 
     // El mismo POST genera el primero y reemplaza el vigente.
     const generar = async () => {
@@ -65,7 +65,7 @@ export default function CodigoDeAula({ examenId, aula, onCerrar, onAviso, onGene
 
     return (
         <Dialogo
-            titulo={`Código de acceso · Aula ${aula.nombre}`}
+            titulo="Código del examen"
             onCerrar={onCerrar}
             acciones={
                 hay && confirmando ? (
@@ -149,8 +149,6 @@ export default function CodigoDeAula({ examenId, aula, onCerrar, onAviso, onGene
 
 CodigoDeAula.propTypes = {
     examenId: PropTypes.number.isRequired,
-    aula: PropTypes.shape({ id: PropTypes.number.isRequired, nombre: PropTypes.string.isRequired })
-        .isRequired,
     onCerrar: PropTypes.func.isRequired,
     onAviso: PropTypes.func.isRequired,
     onGenerado: PropTypes.func,

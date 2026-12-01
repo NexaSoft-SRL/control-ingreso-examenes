@@ -179,7 +179,7 @@ function Puesto({ resumen, aulas, hoy, elegirAula, porAbrir = [], alAbrirAula })
     const acceso = usarAccesoAula();
     const [aviso, avisar] = useAviso();
     const esDocente = pathname === '/control';
-    const operador = acceso ? (acceso.nombre ?? 'Código de aula') : (usuario?.nombre ?? '');
+    const operador = acceso ? (acceso.nombre ?? 'Código del examen') : (usuario?.nombre ?? '');
     const ruta = `/puerta/aulas/${resumen.aula_id}`;
 
     const [camara, setCamara] = useState(false);

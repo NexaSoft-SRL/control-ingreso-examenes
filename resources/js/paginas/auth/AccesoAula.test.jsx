@@ -52,7 +52,7 @@ const codigo = () => screen.findByLabelText(/Código/);
 async function entrar(valor = '482913', nombre = 'Vargas Arce Sergio') {
     escribir(await codigo(), valor);
     escribir(screen.getByLabelText(/Nombre/), nombre);
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar al aula' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 }
 
 describe('AccesoAula', () => {
@@ -81,7 +81,7 @@ describe('AccesoAula', () => {
             { usuario: null, ruta: '/acceso-aula' }
         );
 
-        expect(screen.getByRole('button', { name: 'Entrar al aula' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Entrar' })).toBeVisible();
         expect(screen.getByRole('navigation', { name: 'Tipo de acceso' })).toBeVisible();
     });
 
@@ -91,10 +91,10 @@ describe('AccesoAula', () => {
         expect(await codigo()).toHaveAttribute('inputmode', 'numeric');
         expect(screen.getByRole('heading', { name: 'Punto de control' })).toBeInTheDocument();
         // Para quien no tiene cuenta, y de dónde sale el código.
-        expect(screen.getByText('Sin cuenta · código de aula')).toBeInTheDocument();
+        expect(screen.getByText('Sin cuenta · código del examen')).toBeInTheDocument();
         // El mismo selector que el inicio de sesión, con este lado activo.
         const tipos = screen.getByRole('navigation', { name: 'Tipo de acceso' });
-        expect(within(tipos).getByRole('link', { name: 'Código de aula' })).toHaveAttribute(
+        expect(within(tipos).getByRole('link', { name: 'Con código' })).toHaveAttribute(
             'aria-current',
             'page'
         );
@@ -189,7 +189,7 @@ describe('AccesoAula', () => {
         await entrar();
 
         expect(await screen.findByText('Código no válido')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Entrar al aula' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
     });
 
     it('tras demasiados intentos lo indica', async () => {
@@ -256,7 +256,7 @@ describe('AccesoAula', () => {
         const oyente = suscribirSesion.mock.calls.at(-1)[0];
         act(() => oyente(SIN_SESION));
         await waitFor(() => expect(screen.queryByText(/Puerta del aula/)).not.toBeInTheDocument());
-        expect(screen.getByRole('button', { name: 'Entrar al aula' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
     });
 
     it('con cuenta va a la pantalla del rol', () => {

@@ -141,7 +141,7 @@ export default function ControlDelExamen({ examenId, abierto, onCambio }) {
                                         {p.nombre}
                                     </span>
                                     <span className="block text-xs text-slate-600">
-                                        Pidió a las {horaDe(p.pedido_en)} · código del aula {p.aula}
+                                        Pidió a las {horaDe(p.pedido_en)} · con el código del examen
                                     </span>
                                 </span>
                                 <Seleccion
@@ -248,7 +248,7 @@ export default function ControlDelExamen({ examenId, abierto, onCambio }) {
                                             <span className="min-w-0 text-sm text-slate-800">
                                                 {x.nombre}
                                             </span>
-                                            <Insignia tono="advertencia">Código de aula</Insignia>
+                                            <Insignia tono="advertencia">Ayudante</Insignia>
                                             <EnLinea visto={x.visto_en} />
                                             <span className="ml-auto flex gap-1">
                                                 {aulas.length > 1 && (
