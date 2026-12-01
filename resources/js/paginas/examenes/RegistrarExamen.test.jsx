@@ -1787,7 +1787,11 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         api.post.mockRejectedValueOnce(errorHttp(500));
         fireEvent.click(within(dialogo).getByRole('button', { name: /Generar/ }));
 
-        expect(await screen.findByText('No se pudo generar')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'El servidor tuvo un problema · intente de nuevo en unos minutos'
+            )
+        ).toBeInTheDocument();
         expect(within(dialogo).getByText('Sin código')).toBeInTheDocument();
     });
 

@@ -120,10 +120,17 @@ export function ProveedorSesion({ children }) {
     }, [usuarioId, conAcceso]);
 
     const entrar = useCallback(async (nombre, password) => {
-        const respuesta = await api.post('/auth/login', {
-            usuario: String(nombre).trim().toLowerCase(),
-            password,
-        });
+        const credenciales = { usuario: String(nombre).trim().toLowerCase(), password };
+        let respuesta;
+        try {
+            respuesta = await api.post('/auth/login', credenciales);
+        } catch (error) {
+            if (error?.response?.status !== 419) throw error;
+            // La página llevaba abierta tanto que su sesión caducó: se pide
+            // una nueva y se reintenta una vez, sin que el usuario lo note.
+            await api.get('/auth/sesion', { silencioso: true }).catch(() => {});
+            respuesta = await api.post('/auth/login', credenciales);
+        }
         const cuenta = respuesta.data?.user ?? null;
         setUsuario(cuenta);
         guardarSesion(cuenta);

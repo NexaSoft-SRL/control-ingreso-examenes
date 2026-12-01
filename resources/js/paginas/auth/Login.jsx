@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Lock, LogIn, Mail, ShieldCheck, User } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../api/cliente';
-import { erroresDe, estadoDe } from '../../api/errores';
+import { causaDe, erroresDe, estadoDe } from '../../api/errores';
 import { usarSesion } from '../../sesion/SesionContexto';
 import { destinoDe } from '../../navegacion/vistas';
 import { plural } from '../../utiles/texto';
@@ -56,15 +56,14 @@ function leerRechazo(error) {
                     ? restantes === 1
                         ? 'Usuario o contraseña incorrectos · último intento antes del bloqueo'
                         : `Usuario o contraseña incorrectos · le quedan ${plural(restantes, 'intento')}`
-                    : 'Usuario o contraseña incorrectos',
+                    : 'Usuario o contraseña incorrectos · revise el nombre y apellido',
         };
     }
     if (estado === 422) {
         const campos = erroresDe(error);
         return { falloUsuario: campos.usuario, fallo: campos.password };
     }
-    if (estado === 429) return { fallo: 'Demasiados intentos' };
-    return { fallo: 'No se pudo iniciar sesión' };
+    return { fallo: causaDe(error) ?? 'No se pudo iniciar sesión' };
 }
 
 export default function Login() {

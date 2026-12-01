@@ -109,6 +109,23 @@ describe('ProveedorSesion', () => {
         expect(api.post).toHaveBeenCalledWith('/auth/logout');
     });
 
+    it('si la página caducó (419) pide una sesión nueva y reintenta el acceso una vez', async () => {
+        simularApi(api, {
+            'GET /auth/sesion': errorHttp(401),
+            'GET /facultades': { data: [] },
+        });
+        api.post
+            .mockRejectedValueOnce(errorHttp(419))
+            .mockResolvedValueOnce({ data: { user: usuarioDePrueba('Auxiliar') } });
+        montar();
+        await screen.findByText('Sin sesión');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+        expect(await screen.findByText('Mamani Torrez Diego · Auxiliar')).toBeInTheDocument();
+        expect(api.post).toHaveBeenCalledTimes(2);
+    });
+
     it('no guarda nada en el navegador de quien no controla el ingreso', async () => {
         const guardar = vi.spyOn(Storage.prototype, 'setItem');
         simularApi(api, {
