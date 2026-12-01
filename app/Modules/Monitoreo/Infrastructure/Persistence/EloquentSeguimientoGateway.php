@@ -203,12 +203,18 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
             $asignatura = $this->texto($columnas['asignatura'] ?? null) ?? '';
             $docente = $this->booleano($columnas['es_docente'] ?? false);
             $suyas = [];
+            // El equipo del examen atiende cualquiera de sus aulas: quien esta
+            // a cargo o de apoyo en una, ve y puede pasar a las demas.
+            $delEquipo = $docente || in_array(true, array_column($aulas[$id] ?? [], 'mia'), true);
 
             foreach ($aulas[$id] ?? [] as $aula) {
-                if ($docente || $aula['mia']) {
-                    $suyas[] = new AulaSeguidaData($aula['id'], $aula['nombre']);
+                if ($delEquipo) {
+                    $suyas[] = new AulaSeguidaData($aula['id'], $aula['nombre'], $aula['mia']);
                 }
             }
+
+            // Las suyas primero: es donde abre la pantalla.
+            usort($suyas, static fn (AulaSeguidaData $a, AulaSeguidaData $b): int => (int) $b->mia <=> (int) $a->mia);
 
             $lista[] = new ExamenEnCursoData(
                 examenId: $id,

@@ -587,7 +587,7 @@ describe('RegistrarExamen · normas del examen anterior', () => {
         // La asignatura se elige a mano: viene sin elegir.
         expect(screen.getByRole('button', { name: /Elegir asignatura/ })).toBeVisible();
         expect(screen.queryByRole('button', { name: /^Quitar (Taller|Introducción)/ })).toBeNull();
-        expect(screen.getByLabelText(/^Tipo/)).toHaveValue('SEGUNDO_PARCIAL');
+        expect(screen.getByRole('radio', { name: 'Segundo parcial' })).toBeChecked();
     });
 
     it('si el examen de partida ya pasó, solo se aprovecha lo demás', async () => {
@@ -641,8 +641,8 @@ describe('RegistrarExamen · paso 1, examen', () => {
         });
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
         expect(
-            within(listaDe(screen.getByLabelText(/^Tipo/)))
-                .getAllByRole('option')
+            within(screen.getByRole('radiogroup', { name: /^Tipo/ }))
+                .getAllByRole('radio')
                 .map((o) => o.textContent)
         ).toEqual([
             'Primer parcial',
@@ -674,6 +674,35 @@ describe('RegistrarExamen · paso 1, examen', () => {
         cambiar(await campo(/^Duración/), '9a0 min');
 
         expect(screen.getByLabelText(/^Duración/)).toHaveValue('90');
+    });
+
+    it('los atajos de duración la cambian de un toque y se marca el elegido', async () => {
+        montar();
+        await campo(/^Duración/);
+        const atajos = within(screen.getByRole('group', { name: 'Duraciones habituales' }));
+
+        fireEvent.click(atajos.getByRole('button', { name: '120 min' }));
+
+        expect(screen.getByLabelText(/^Duración/)).toHaveValue('120');
+        expect(atajos.getByRole('button', { name: '120 min' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        expect(atajos.getByRole('button', { name: '90 min' })).toHaveAttribute(
+            'aria-pressed',
+            'false'
+        );
+    });
+
+    it('dice a qué hora termina según la hora de inicio y la duración', async () => {
+        montar();
+        cambiar(await campo(/^Hora de inicio/), '08:15');
+        cambiar(screen.getByLabelText(/^Duración/), '90');
+
+        expect(screen.getByText('Termina 09:45')).toBeInTheDocument();
+
+        cambiar(screen.getByLabelText(/^Duración/), '120');
+        expect(screen.getByText('Termina 10:15')).toBeInTheDocument();
     });
 
     it('sin grupos elegidos dice qué falta en vez de solo bloquear «Continuar»', async () => {
@@ -821,14 +850,11 @@ describe('RegistrarExamen · paso 1, examen', () => {
         };
         try {
             montar();
-            const tipo = await campo(/^Tipo/);
-            expect(tipo).toHaveValue('SEGUNDO_PARCIAL');
-            expect(
-                within(listaDe(tipo)).getByRole('option', {
-                    name: 'Primer parcial · calendario cerrado',
-                })
-            ).toHaveAttribute('aria-disabled', 'true');
-            expect(screen.getByText('Calendario: 19 oct – 31 oct')).toBeInTheDocument();
+            await campo(/^Fecha/);
+            expect(screen.getByRole('radio', { name: 'Segundo parcial' })).toBeChecked();
+            expect(screen.getByRole('radio', { name: /^Primer parcial/ })).toBeDisabled();
+            expect(screen.getByText('Calendario cerrado')).toBeInTheDocument();
+            expect(screen.getByText(/Calendario: 19 oct – 31 oct/)).toBeInTheDocument();
 
             cambiar(await campo(/^Fecha/), '2026-11-05');
             cambiar(await campo(/^Hora de inicio/), '08:15');
@@ -1279,7 +1305,7 @@ describe('RegistrarExamen · paso 4, quién atiende', () => {
         ).toBeInTheDocument();
         expect(screen.getByLabelText(/^Fecha/)).toBeDisabled();
         expect(screen.getByLabelText(/^Hora de inicio/)).toBeDisabled();
-        expect(screen.getByLabelText(/^Tipo/)).toBeDisabled();
+        expect(screen.getByRole('radio', { name: 'Segundo parcial' })).toBeDisabled();
 
         pulsar(/Continuar/);
         await screen.findByRole('heading', { name: '2. Grupos' });
@@ -1869,7 +1895,7 @@ describe('RegistrarExamen · guardar', () => {
         fireEvent.click(await casilla(/Sin celular/));
         fireEvent.click(await casilla(/Hoja de fórmulas A4/));
         cambiar(screen.getByLabelText('Otras normas'), ' Mochilas al frente ');
-        cambiar(screen.getByLabelText(/^Tipo/), 'FINAL');
+        fireEvent.click(screen.getByRole('radio', { name: 'Examen final' }));
         await irAAulas({ duracion: '120' });
         fireEvent.click(screen.getByRole('checkbox', { name: 'Aula 691B' }));
 
@@ -2131,7 +2157,7 @@ describe('RegistrarExamen · guardar', () => {
         ];
         montar();
         await campo(/^Fecha/);
-        cambiar(screen.getByLabelText(/^Tipo/), 'SEGUNDO_PARCIAL');
+        fireEvent.click(screen.getByRole('radio', { name: 'Segundo parcial' }));
         pulsar(/Continuar/);
         await screen.findByRole('heading', { name: '2. Grupos' });
 
@@ -2298,7 +2324,7 @@ describe('RegistrarExamen · edición', () => {
         expect(await campo(/^Fecha/)).toHaveValue('2026-11-23');
         expect(screen.getByLabelText(/^Hora de inicio/)).toHaveValue('14:15');
         expect(screen.getByLabelText(/^Duración/)).toHaveValue('120');
-        expect(screen.getByLabelText(/^Tipo/)).toHaveValue('SEGUNDO_PARCIAL');
+        expect(screen.getByRole('radio', { name: 'Segundo parcial' })).toBeChecked();
         expect(screen.getByLabelText('Otras normas')).toHaveValue('Mochilas al frente.');
         expect(await casilla(/Sin celular/)).toBeChecked();
         expect(await casilla(/C.I./)).not.toBeChecked();

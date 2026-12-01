@@ -48,6 +48,7 @@ function puestoDe(puestos, examenId, aulaId) {
         puestos.find((p) => p.examen.examen_id === examenId && p.aula.aula_id === aulaId) ||
         (examenId && puestos.find((p) => p.examen.examen_id === examenId)) ||
         (aulaId && puestos.find((p) => p.aula.aula_id === aulaId)) ||
+        puestos.find((p) => p.examen.abierto && p.aula.mia) ||
         puestos.find((p) => p.examen.abierto) ||
         puestos[0] ||
         null
@@ -102,7 +103,11 @@ function ListaDelAula({ examen, aula, esDocente, selector }) {
     return (
         <>
             <Encabezado
-                titulo={esDocente ? `Aula ${aula.nombre}` : `Mi aula · ${aula.nombre}`}
+                titulo={
+                    esDocente || aula.mia === false
+                        ? `Aula ${aula.nombre}`
+                        : `Mi aula · ${aula.nombre}`
+                }
                 subtitulo={
                     cuerpo
                         ? `${cuerpo.examen.tipo} · ${cuerpo.examen.asignatura} · ${String(examen.hora ?? '').slice(0, 5)}`
@@ -293,6 +298,7 @@ ListaDelAula.propTypes = {
     aula: PropTypes.shape({
         aula_id: PropTypes.number.isRequired,
         nombre: PropTypes.string.isRequired,
+        mia: PropTypes.bool,
     }).isRequired,
     esDocente: PropTypes.bool,
     selector: PropTypes.node,

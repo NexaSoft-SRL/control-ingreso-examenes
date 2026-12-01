@@ -108,6 +108,8 @@ export function estadoSinConexion(aulaId, ahoraMs = Date.now()) {
         pendientes: cola(aulaId).length,
         huboUso: huboUso(aulaId),
         estudiantes: guardada ? guardada.instantanea.estudiantes.length : 0,
+        // Cuándo se guardó la lista en este equipo (ms), nulo si no hay.
+        guardadoMs: guardada?.descargada_ms ?? null,
     };
 }
 

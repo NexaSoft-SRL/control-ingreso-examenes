@@ -110,6 +110,24 @@ final class AlertasReportesTest extends TestCase
         $this->assertDatabaseMissing('alertas_reportes_procesadas', ['examen_id' => $examen->id]);
     }
 
+    public function test_a_teacher_without_email_does_not_stop_the_alerts(): void
+    {
+        Mail::fake();
+        $docente = $this->docente('Blanco Coca Leticia');
+        $grupo = $this->grupo($docente);
+        $examen = $this->examen($docente, [$grupo]);
+        $aula = $this->aula();
+        $estudiantes = $this->estudiantesInscritos($grupo, 3);
+        $this->habilitar($examen, $estudiantes, $aula);
+        DB::table('users')->where('id', $this->cuentaDe($docente)->id)->update(['email' => null]);
+        DB::table('examenes')->where('id', $examen->id)->update(['finalizado_en' => now()]);
+
+        self::assertSame(1, app(ProcesarAlertasDeExamen::class)->execute());
+
+        Mail::assertNothingQueued();
+        $this->assertDatabaseHas('alertas_reportes_procesadas', ['examen_id' => $examen->id]);
+    }
+
     public function test_closed_exam_alerts_are_queued_once_and_not_duplicated(): void
     {
         Mail::fake();

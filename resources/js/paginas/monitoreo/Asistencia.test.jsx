@@ -398,4 +398,22 @@ describe('Asistencia (auxiliar, /mi-aula)', () => {
 
         expect(await screen.findByRole('heading', { name: 'Mi aula · 691A' })).toBeVisible();
     });
+
+    it('abre en su aula y, al pasar a otra del examen, el título ya no dice «Mi aula»', async () => {
+        rutas['GET /en-curso'] = {
+            data: [
+                examenDeHoy([
+                    { aula_id: 35, nombre: '691E', mia: true },
+                    { aula_id: 31, nombre: '691A', mia: false },
+                ]),
+            ],
+        };
+        simularApi(api, rutas);
+        auxiliar();
+        await screen.findByRole('heading', { name: 'Mi aula · 691E' });
+
+        fireEvent.click(screen.getByRole('button', { name: '691A' }));
+
+        expect(await screen.findByRole('heading', { name: 'Aula 691A' })).toBeVisible();
+    });
 });

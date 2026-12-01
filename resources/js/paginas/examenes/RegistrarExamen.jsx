@@ -20,7 +20,6 @@ import {
     QrCode,
     ScrollText,
     ShieldCheck,
-    Tag,
     Trash2,
     UserCheck,
     Users,
@@ -42,7 +41,6 @@ import EstadoCarga from '../../componentes/EstadoCarga';
 import Insignia from '../../componentes/Insignia';
 import MapaCampus from '../../componentes/MapaCampus';
 import Pasos from '../../componentes/Pasos';
-import Seleccion from '../../componentes/Seleccion';
 import IconoAsignatura from '../../componentes/IconoAsignatura';
 import SelectorAsignatura, { Detalle } from '../../componentes/SelectorAsignatura';
 import Chips from '../../componentes/Chips';
@@ -61,6 +59,7 @@ import NormasDelExamen from './NormasDelExamen';
 import rutaDelExamen from './rutaDelExamen';
 import solapamientoDe from './solapamientoDe';
 import QuienAtiende from './QuienAtiende';
+import SelectorDeTipo from './SelectorDeTipo';
 import proponerAulas from './proponerAulas';
 
 const FOCO =
@@ -138,6 +137,20 @@ const personalDe = (examen, yo) =>
             { encargado: a.encargado?.id ?? yo, apoyo: (a.apoyo ?? []).map((p) => p.id) },
         ])
     );
+
+// Las duraciones más usadas, para elegirlas de un toque.
+const DURACIONES = [60, 90, 120, 180];
+
+// La hora a la que termina: «08:15» y 90 min → «09:45». Nula si falta un dato.
+function terminaA(hora, duracion) {
+    const partes = /^(\d{1,2}):(\d{2})/.exec(String(hora ?? ''));
+    const minutos = Number(duracion);
+    if (!partes || !Number.isInteger(minutos) || minutos <= 0) return null;
+    const total = Number(partes[1]) * 60 + Number(partes[2]) + minutos;
+    const dia = total >= 24 * 60 ? ' (día siguiente)' : '';
+    const t = total % (24 * 60);
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}${dia}`;
+}
 
 function ubicacionDe(aula, facultad) {
     const lugar = [aula.edificio, aula.piso].filter(Boolean).join(' · ') || 'Sin edificio';
@@ -1675,95 +1688,117 @@ function Asistente({
                                 </p>
                             )}
                         </div>
-                        <div className="min-w-0">
-                            <Seleccion
-                                etiqueta="Tipo"
-                                icono={Tag}
-                                requerido
+                        <div className="min-w-0 sm:col-span-2">
+                            <SelectorDeTipo
+                                tipos={tipos}
+                                valor={tipo}
                                 disabled={bloqueado}
-                                value={tipo}
-                                onChange={(e) => {
-                                    setTipo(e.target.value);
-                                    ajustarFecha(periodo, e.target.value);
+                                cerrado={(valor) => cerrado(valor, asignaturaId)}
+                                onCambiar={(valor) => {
+                                    setTipo(valor);
+                                    ajustarFecha(periodo, valor);
                                     quitarError('tipo', 'grupos', 'fecha');
                                 }}
-                            >
-                                {tipos.map((t) => (
-                                    <option
-                                        key={t.valor}
-                                        value={t.valor}
-                                        disabled={cerrado(t.valor, asignaturaId)}
-                                    >
-                                        {t.etiqueta}
-                                        {cerrado(t.valor, asignaturaId)
-                                            ? ' · calendario cerrado'
-                                            : ''}
-                                    </option>
-                                ))}
-                            </Seleccion>
+                            />
                             {errores.tipo && (
                                 <p role="alert" className={ERROR}>
                                     {errores.tipo}
                                 </p>
                             )}
                         </div>
-                        <Campo
-                            etiqueta="Fecha"
-                            icono={CalendarDays}
-                            requerido
-                            disabled={bloqueado}
-                            type="date"
-                            min={[hoy, periodo?.fecha_inicio, ventana?.[0]]
-                                .filter(Boolean)
-                                .sort()
-                                .at(-1)}
-                            max={[periodo?.fecha_fin, ventana?.[1]].filter(Boolean).sort()[0]}
-                            ayuda={
-                                ventana
-                                    ? `Calendario: ${diaMes(ventana[0])} – ${diaMes(ventana[1])}`
-                                    : undefined
-                            }
-                            className="min-w-0"
-                            value={fecha}
-                            onChange={(e) => {
-                                setFecha(e.target.value);
-                                quitarError('fecha');
-                            }}
-                            error={errores.fecha}
-                        />
-                        <Campo
-                            etiqueta="Hora de inicio"
-                            icono={Clock}
-                            requerido
-                            disabled={bloqueado}
-                            type="time"
-                            min={DESDE}
-                            max={HASTA}
-                            className="min-w-0"
-                            value={hora}
-                            onChange={(e) => {
-                                setHora(e.target.value);
-                                quitarError('hora_inicio', 'duracion_minutos');
-                            }}
-                            error={errores.hora_inicio}
-                        />
-                        <Campo
-                            etiqueta="Duración"
-                            icono={Hourglass}
-                            requerido
-                            disabled={bloqueado}
-                            sufijo="min"
-                            formato="digitos"
-                            maxLength={3}
-                            className="min-w-0"
-                            value={duracion}
-                            onChange={(e) => {
-                                setDuracion(e.target.value);
-                                quitarError('duracion_minutos');
-                            }}
-                            error={errores.duracion_minutos}
-                            validar={(v) => (duracionValida(v) ? null : 'Entre 15 y 480')}
-                        />
+                        <div className="grid min-w-0 gap-4 sm:col-span-2 sm:grid-cols-3">
+                            <Campo
+                                etiqueta="Fecha"
+                                icono={CalendarDays}
+                                requerido
+                                disabled={bloqueado}
+                                type="date"
+                                min={[hoy, periodo?.fecha_inicio, ventana?.[0]]
+                                    .filter(Boolean)
+                                    .sort()
+                                    .at(-1)}
+                                max={[periodo?.fecha_fin, ventana?.[1]].filter(Boolean).sort()[0]}
+                                ayuda={[
+                                    fecha && fechaLarga(fecha),
+                                    ventana &&
+                                        `Calendario: ${diaMes(ventana[0])} – ${diaMes(ventana[1])}`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                className="min-w-0"
+                                value={fecha}
+                                onChange={(e) => {
+                                    setFecha(e.target.value);
+                                    quitarError('fecha');
+                                }}
+                                error={errores.fecha}
+                            />
+                            <Campo
+                                etiqueta="Hora de inicio"
+                                icono={Clock}
+                                requerido
+                                disabled={bloqueado}
+                                type="time"
+                                min={DESDE}
+                                max={HASTA}
+                                className="min-w-0"
+                                value={hora}
+                                onChange={(e) => {
+                                    setHora(e.target.value);
+                                    quitarError('hora_inicio', 'duracion_minutos');
+                                }}
+                                error={errores.hora_inicio}
+                            />
+                            <div className="min-w-0">
+                                <Campo
+                                    etiqueta="Duración"
+                                    icono={Hourglass}
+                                    requerido
+                                    disabled={bloqueado}
+                                    sufijo="min"
+                                    formato="digitos"
+                                    maxLength={3}
+                                    className="min-w-0"
+                                    value={duracion}
+                                    onChange={(e) => {
+                                        setDuracion(e.target.value);
+                                        quitarError('duracion_minutos');
+                                    }}
+                                    error={errores.duracion_minutos}
+                                    ayuda={
+                                        terminaA(hora, duracion)
+                                            ? `Termina ${terminaA(hora, duracion)}`
+                                            : undefined
+                                    }
+                                    validar={(v) => (duracionValida(v) ? null : 'Entre 15 y 480')}
+                                />
+                                <div
+                                    role="group"
+                                    aria-label="Duraciones habituales"
+                                    className="mt-2 flex flex-wrap gap-1.5"
+                                >
+                                    {DURACIONES.map((minutos) => (
+                                        <button
+                                            key={minutos}
+                                            type="button"
+                                            disabled={bloqueado}
+                                            aria-pressed={duracion === String(minutos)}
+                                            onClick={() => {
+                                                setDuracion(String(minutos));
+                                                quitarError('duracion_minutos');
+                                            }}
+                                            className={`min-h-9 rounded-full border px-3 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 disabled:cursor-not-allowed disabled:opacity-60 ${
+                                                duracion === String(minutos)
+                                                    ? 'border-primary-600 bg-primary-50 text-primary-800'
+                                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                                            }`}
+                                        >
+                                            {minutos} min
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div className="mt-4">
                         <NormasDelExamen

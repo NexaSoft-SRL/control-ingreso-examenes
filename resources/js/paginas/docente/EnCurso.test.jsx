@@ -292,7 +292,7 @@ describe('EnCurso', () => {
         expect(within(tarjetaDe('691E')).queryByText(/Último registro/)).toBeNull();
     });
 
-    it('sin ingresos todavía lo dice en lugar de la hora', async () => {
+    it('sin ingresos solo dice que el ingreso está abierto, sin hora', async () => {
         rutas['GET /examenes/1/en-curso'] = tablero(
             AULAS.map((a) => ({ ...a, ingresados: 0, ultimo_ingreso: null }))
         );
@@ -300,7 +300,8 @@ describe('EnCurso', () => {
         montar();
         await cargado();
 
-        expect(screen.getByText('Ingreso abierto · Sin registros')).toBeVisible();
+        expect(screen.getByText('Ingreso abierto')).toBeVisible();
+        expect(screen.queryByText(/Último registro/)).not.toBeInTheDocument();
     });
 
     it('señala el aula compartida con otro examen a la misma hora', async () => {

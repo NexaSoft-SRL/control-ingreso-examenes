@@ -16,9 +16,11 @@ export default function EstadoSinConexion({ preparacion, compacto = false }) {
 
     const completo = listas >= total;
     const fase = completo ? 'listo' : trabajando ? 'preparando' : 'falta';
-    const texto = { listo: 'Listo sin conexión', preparando: 'Preparando…', falta: 'Sin preparar' }[
-        fase
-    ];
+    const texto = {
+        listo: 'Funciona sin internet',
+        preparando: 'Guardando datos…',
+        falta: 'Requiere internet',
+    }[fase];
     const Icono = { listo: CloudCheck, preparando: Loader2, falta: CloudOff }[fase];
     const detalle = [
         `${listas} de ${total} ${total === 1 ? 'aula guardada' : 'aulas guardadas'} en este equipo`,
