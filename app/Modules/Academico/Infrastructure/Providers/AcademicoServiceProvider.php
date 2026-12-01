@@ -6,6 +6,7 @@ namespace App\Modules\Academico\Infrastructure\Providers;
 
 use App\Modules\Academico\Application\Contracts\AjustePeriodoGateway;
 use App\Modules\Academico\Application\Contracts\AlcanceDocenteGateway;
+use App\Modules\Academico\Application\Contracts\AmbienteGateway;
 use App\Modules\Academico\Application\Contracts\ConsultaAulasGateway;
 use App\Modules\Academico\Application\Contracts\ConsultaDocentesGateway;
 use App\Modules\Academico\Application\Contracts\ConsultaOfertaGateway;
@@ -25,6 +26,7 @@ use App\Modules\Academico\Infrastructure\Import\LectorPensumGenda;
 use App\Modules\Academico\Infrastructure\Import\LectorUbicacionesGenda;
 use App\Modules\Academico\Infrastructure\Persistence\EloquentAjustePeriodoGateway;
 use App\Modules\Academico\Infrastructure\Persistence\EloquentAlcanceDocenteGateway;
+use App\Modules\Academico\Infrastructure\Persistence\EloquentAmbienteGateway;
 use App\Modules\Academico\Infrastructure\Persistence\EloquentConsultaAulasGateway;
 use App\Modules\Academico\Infrastructure\Persistence\EloquentConsultaDocentesGateway;
 use App\Modules\Academico\Infrastructure\Persistence\EloquentConsultaOfertaGateway;
@@ -66,6 +68,7 @@ final class AcademicoServiceProvider extends ServiceProvider
         // Consultas de oferta, aulas y docentes, ajuste de periodo y cuenta del docente (B2).
         $this->app->bind(AjustePeriodoGateway::class, EloquentAjustePeriodoGateway::class);
         $this->app->bind(ConsultaAulasGateway::class, EloquentConsultaAulasGateway::class);
+        $this->app->bind(AmbienteGateway::class, EloquentAmbienteGateway::class);
         $this->app->bind(ConsultaDocentesGateway::class, EloquentConsultaDocentesGateway::class);
         $this->app->bind(ConsultaOfertaGateway::class, EloquentConsultaOfertaGateway::class);
         $this->app->bind(CuentaDocenteGateway::class, EloquentCuentaDocenteGateway::class);

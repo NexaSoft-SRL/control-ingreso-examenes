@@ -60,6 +60,8 @@ Route::get('/api/oferta/carreras', [OfertaController::class, 'carreras'])
     ->name('oferta.carreras');
 
 Route::prefix('api')->middleware(['auth', 'permiso:aulas_docentes'])->group(function (): void {
+    Route::post('/aulas', [UbicacionController::class, 'crear'])
+        ->name('aulas.crear');
     Route::get('/docentes', [DocenteController::class, 'index'])
         ->name('docentes.index');
     Route::get('/docentes/{docente}', [DocenteController::class, 'show'])

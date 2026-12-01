@@ -20,7 +20,7 @@ interface ConsultaAulasGateway
      * En orden natural por nombre. `$soloUbicadas` deja fuera las aulas
      * sin edificio.
      *
-     * @return list<array{id: int, nombre: string, edificio_id: int|null, edificio: string|null, piso: string|null, facultad: string|null}>
+     * @return list<array{id: int, nombre: string, tipo: string, edificio_id: int|null, edificio: string|null, piso: string|null, facultad: string|null}>
      */
     public function aulas(?string $claveFacultad, bool $soloUbicadas): array;
 }
