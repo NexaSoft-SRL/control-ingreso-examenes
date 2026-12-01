@@ -50,8 +50,8 @@ final class EnCursoListadoTest extends TestCase
             ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.examen_id', $manana->id)
             ->assertJsonPath('data.0.aulas', [
-                ['aula_id' => $primera->id, 'nombre' => '691A'],
-                ['aula_id' => $segunda->id, 'nombre' => '691B'],
+                ['aula_id' => $primera->id, 'mia' => true, 'nombre' => '691A'],
+                ['aula_id' => $segunda->id, 'mia' => true, 'nombre' => '691B'],
             ])
             ->assertJsonPath('data.1.examen_id', $tarde->id)
             ->assertJsonPath('data.2.examen_id', $proximo->id)
@@ -129,7 +129,7 @@ final class EnCursoListadoTest extends TestCase
             ->assertJsonPath('data.0.aulas.0.aula_id', $aula->id);
     }
 
-    public function test_an_assistant_gets_only_the_rooms_they_attend(): void
+    public function test_an_assistant_gets_every_room_of_the_exams_where_they_are_on_the_team(): void
     {
         $docente = $this->docenteQueSigue();
         $propia = $this->aula('691A');
@@ -150,9 +150,15 @@ final class EnCursoListadoTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.examen_id', $hoy->id)
-            ->assertJsonPath('data.0.aulas', [['aula_id' => $propia->id, 'nombre' => '691A']])
+            ->assertJsonPath('data.0.aulas', [
+                ['aula_id' => $propia->id, 'mia' => true, 'nombre' => '691A'],
+                ['aula_id' => $ajena->id, 'mia' => false, 'nombre' => '691B'],
+            ])
             ->assertJsonPath('data.1.examen_id', $proximo->id)
-            ->assertJsonPath('data.1.aulas', [['aula_id' => $deApoyo->id, 'nombre' => '617']]);
+            ->assertJsonPath('data.1.aulas', [
+                ['aula_id' => $deApoyo->id, 'mia' => true, 'nombre' => '617'],
+                ['aula_id' => $ajena->id, 'mia' => false, 'nombre' => '691B'],
+            ]);
     }
 
     public function test_an_account_without_exams_or_rooms_gets_an_empty_list(): void

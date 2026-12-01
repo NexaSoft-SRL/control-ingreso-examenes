@@ -38,6 +38,7 @@ final class EnCursoController
                     'aulas' => array_map(
                         fn (AulaSeguidaData $aula): array => [
                             'aula_id' => $aula->id,
+                            'mia' => $aula->mia,
                             'nombre' => $aula->nombre,
                         ],
                         $examen->aulas,
