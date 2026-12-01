@@ -26,7 +26,7 @@ const NOMBRE = (v) => errorDeNombre(v, 3);
 // '2026-10-12T09:45:00-04:00' → '09:45'.
 const horaDe = (iso) => String(iso ?? '').slice(11, 16);
 // Cada cuánto pregunta por su estado: en espera, seguido; autorizado, para
-// enterarse si el docente lo movió de aula o lo cortó.
+// enterarse si el docente lo movió de aula o le quitó el acceso.
 const ESPERA_MS = 3000;
 const AUTORIZADO_MS = 15000;
 

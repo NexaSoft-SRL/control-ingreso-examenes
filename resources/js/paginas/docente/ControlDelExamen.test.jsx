@@ -50,6 +50,7 @@ beforeEach(() => {
             estado: 'autorizado',
             message: 'Acceso autorizado.',
         },
+        'GET /examenes/1/codigo': { data: { codigo: 'ABCD-1234', generado_en: null } },
         'POST /examenes/1/movimientos': {
             movidos: 12,
             message: '12 estudiantes cambiaron de aula.',
@@ -58,6 +59,12 @@ beforeEach(() => {
 });
 
 describe('ControlDelExamen', () => {
+    it('deja ver el código del examen para sumar un ayudante', async () => {
+        montar();
+        fireEvent.click(await screen.findByRole('button', { name: /código para ayudantes/i }));
+        expect(await screen.findByText(/ABCD-1234/)).toBeInTheDocument();
+    });
+
     it('muestra quién controla cada aula y si está en la puerta', async () => {
         montar();
         expect(await screen.findByText('Mamani Quispe Diego')).toBeInTheDocument();
