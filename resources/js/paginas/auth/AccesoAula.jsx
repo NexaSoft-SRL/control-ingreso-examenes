@@ -36,7 +36,7 @@ const AUTORIZADO_MS = 15000;
 // menú. La pantalla de la puerta lee el aula de `?aula=` y el acceso de
 // `usarAccesoAula()`.
 export default function AccesoAula() {
-    usarTituloPestana('Código de aula');
+    usarTituloPestana('Código del examen');
     const { usuario } = usarSesion();
     const [, setParametros] = useSearchParams();
     const [acceso, setAcceso] = useState(null);
@@ -221,7 +221,7 @@ export default function AccesoAula() {
                                     {acceso.nombre ?? `Aula ${acceso.aula}`}
                                 </span>
                                 <span className="block truncate text-xs text-slate-600">
-                                    {acceso.nombre ? `Aula ${acceso.aula}` : 'Código de aula'}
+                                    {acceso.nombre ? `Aula ${acceso.aula}` : 'Código del examen'}
                                     {acceso.hasta && <span> · Hasta {horaDe(acceso.hasta)}</span>}
                                 </span>
                             </span>
@@ -249,7 +249,7 @@ export default function AccesoAula() {
                     <CabeceraAcceso
                         icono={DoorOpen}
                         titulo="Punto de control"
-                        subtitulo="Sin cuenta · código de aula"
+                        subtitulo="Sin cuenta · código del examen"
                     />
                     <TipoDeAcceso activo="codigo" />
 
@@ -290,7 +290,7 @@ export default function AccesoAula() {
                         />
                         <Boton type="submit" className="w-full" cargando={enviando}>
                             {!enviando && <LogIn className="h-4 w-4" aria-hidden="true" />}
-                            Entrar al aula
+                            Entrar
                         </Boton>
                     </form>
                 </div>

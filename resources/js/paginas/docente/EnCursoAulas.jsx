@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { KeyRound, ScanLine, UserCheck, Users } from 'lucide-react';
+import { ScanLine, UserCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Insignia from '../../componentes/Insignia';
 import { plural } from '../../utiles/texto';
@@ -119,7 +119,6 @@ export default function EnCursoAulas({ aulas, examenId, denso, abierto, conContr
                                     a.encargado?.es_docente ? 'Docente' : 'Auxiliar',
                                     apoyo.length > 0 && `+${apoyo.length} apoyo`,
                                     a.compartida && 'Compartida',
-                                    a.usa_codigo && 'Código',
                                 ]
                                     .filter(Boolean)
                                     .join(' · ')}
@@ -203,11 +202,6 @@ export default function EnCursoAulas({ aulas, examenId, denso, abierto, conContr
                                     >
                                         Compartida · {a.compartida}
                                     </span>
-                                )}
-                                {a.usa_codigo && (
-                                    <Insignia tono="neutro">
-                                        <KeyRound className="h-3.5 w-3.5" /> Código de acceso
-                                    </Insignia>
                                 )}
                             </div>
                         </div>

@@ -243,7 +243,7 @@ describe('DetalleExamen · editar y eliminar', () => {
 
         expect(api.delete).not.toHaveBeenCalled();
         expect(dialogo).toHaveTextContent('miércoles 28 de octubre, 08:15');
-        expect(dialogo).toHaveTextContent('2 aulas · 6 habilitaciones · 2 códigos de aula');
+        expect(dialogo).toHaveTextContent('2 aulas · 6 habilitaciones · 2 códigos de acceso');
         fireEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
 
         await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/examenes/24'));

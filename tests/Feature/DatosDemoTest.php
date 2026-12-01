@@ -135,7 +135,7 @@ final class DatosDemoTest extends TestCase
         // Cinco aulas con quien las atiende, apoyo y un codigo de aula.
         $this->assertSame(5, DB::table('examen_aula')->where('examen_id', $examenId)->count());
         $this->assertSame(4, DB::table('examen_aula')->where('examen_id', $examenId)->distinct()->count('encargado_id'));
-        $this->assertDatabaseHas('examen_aula', ['examen_id' => $examenId, 'codigo_acceso' => DemoSeeder::CODIGO_AULA_624]);
+        $this->assertDatabaseHas('examenes', ['id' => $examenId, 'codigo_acceso' => DemoSeeder::CODIGO_AULA_624]);
         $this->assertSame(
             2,
             DB::table('examen_aula_apoyo')

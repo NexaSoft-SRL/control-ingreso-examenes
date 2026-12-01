@@ -348,6 +348,22 @@ final class AccesoConCodigoDeAulaTest extends TestCase
         $this->assertDatabaseMissing('incidencias', ['tipo' => 'EXPULSION']);
     }
 
+    public function test_the_code_belongs_to_the_exam_and_the_helper_starts_in_its_first_room(): void
+    {
+        $this->entrar()
+            ->assertOk()
+            ->assertJsonPath('acceso.examen_id', $this->examen->id)
+            ->assertJsonPath('acceso.aula_id', $this->aula->id);
+
+        // El docente lo pasa a otra aula del examen al autorizarlo.
+        $accesoId = $this->ultimoAcceso();
+        $this->comoDocente()
+            ->postJson("/api/examenes/{$this->examen->id}/accesos/{$accesoId}/autorizar", ['aula_id' => $this->otra->id])
+            ->assertOk();
+        $this->comoInvitado();
+        $this->getJson('/api/auth/codigo-aula')->assertOk()->assertJsonPath('acceso.aula', '617');
+    }
+
     public function test_the_access_cannot_use_routes_that_need_an_account(): void
     {
         $this->entrar()->assertOk();
@@ -365,7 +381,7 @@ final class AccesoConCodigoDeAulaTest extends TestCase
 
         $this->travel(2)->minutes();
         $this->comoDocente()
-            ->postJson("/api/examenes/{$this->examen->id}/aulas/{$this->aula->id}/codigo")
+            ->postJson("/api/examenes/{$this->examen->id}/codigo")
             ->assertSuccessful();
         $this->comoInvitado();
 

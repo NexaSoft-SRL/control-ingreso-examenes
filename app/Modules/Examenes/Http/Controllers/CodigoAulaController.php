@@ -14,16 +14,16 @@ final class CodigoAulaController
 {
     use RespuestasDeExamen;
 
-    public function show(int $examen, int $aula, ConsultarCodigoDeAula $consultar): JsonResponse
+    public function show(int $examen, ConsultarCodigoDeAula $consultar): JsonResponse
     {
         try {
-            $codigo = $consultar->execute($examen, $aula, $this->usuarioId());
+            $codigo = $consultar->execute($examen, $this->usuarioId());
         } catch (ExamenAjenoException) {
             return $this->ajeno();
         }
 
         if ($codigo === null) {
-            return $this->noEncontrado('Examen o aula no encontrados.');
+            return $this->noEncontrado('Examen no encontrado.');
         }
 
         return response()->json(['data' => $this->serializar($codigo)]);
@@ -31,19 +31,18 @@ final class CodigoAulaController
 
     public function regenerar(
         int $examen,
-        int $aula,
         ConsultarCodigoDeAula $consultar,
         RegenerarCodigoDeAula $regenerar,
     ): JsonResponse {
         try {
-            $anterior = $consultar->execute($examen, $aula, $this->usuarioId());
-            $codigo = $regenerar->execute($examen, $aula, $this->usuarioId());
+            $anterior = $consultar->execute($examen, $this->usuarioId());
+            $codigo = $regenerar->execute($examen, $this->usuarioId());
         } catch (ExamenAjenoException) {
             return $this->ajeno();
         }
 
         if ($codigo === null) {
-            return $this->noEncontrado('Examen o aula no encontrados.');
+            return $this->noEncontrado('Examen no encontrado.');
         }
 
         return response()->json([

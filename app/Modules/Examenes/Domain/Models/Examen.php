@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int $creado_por
  * @property Carbon|null $finalizado_en
  * @property int|null $finalizado_por
+ * @property string|null $codigo_acceso
+ * @property Carbon|null $codigo_generado_en
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -67,6 +69,7 @@ final class Examen extends Model
             'aulas_por_confirmar' => 'boolean',
             'creado_por' => 'integer',
             'finalizado_en' => 'datetime',
+            'codigo_generado_en' => 'datetime',
             'finalizado_por' => 'integer',
             'extendido_minutos' => 'integer',
             'cierre_automatico' => 'boolean',

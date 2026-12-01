@@ -11,7 +11,7 @@ use App\Modules\Examenes\Application\DTOs\CodigoAulaData;
 use App\Modules\Examenes\Domain\Exceptions\ExamenAjenoException;
 
 /**
- * Genera el codigo de acceso de un aula o, si ya tenia, lo cambia: el
+ * Genera el codigo de acceso del examen o, si ya tenia, lo cambia: el
  * anterior deja de servir y los accesos abiertos con el se cierran.
  */
 final readonly class RegenerarCodigoDeAula
@@ -23,11 +23,11 @@ final readonly class RegenerarCodigoDeAula
     ) {}
 
     /**
-     * Nulo si el examen no existe o el aula no es suya.
+     * Nulo si el examen no existe.
      *
      * @throws ExamenAjenoException
      */
-    public function execute(int $examenId, int $aulaId, int $usuarioId): ?CodigoAulaData
+    public function execute(int $examenId, int $usuarioId): ?CodigoAulaData
     {
         if (! $this->examenes->existe($examenId)) {
             return null;
@@ -37,6 +37,6 @@ final readonly class RegenerarCodigoDeAula
             throw new ExamenAjenoException;
         }
 
-        return $this->codigos->generar($examenId, $aulaId, $usuarioId, true);
+        return $this->codigos->generar($examenId, $usuarioId, true);
     }
 }

@@ -138,7 +138,7 @@ export default function RevisionSinConexion({ examenId }) {
                     <ul className="mt-2 space-y-1 text-sm text-warning-800">
                         {sinSincronizar.map((s) => (
                             <li key={s.id}>
-                                Aula {s.aula} · {s.operador ?? 'Código de aula'} · preparó a las{' '}
+                                Aula {s.aula} · {s.operador ?? 'Código del examen'} · preparó a las{' '}
                                 {hora(s.descargada_en)} · puesto …{s.dispositivo}
                             </li>
                         ))}
@@ -213,7 +213,9 @@ export default function RevisionSinConexion({ examenId }) {
                             className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm"
                         >
                             <span className="font-medium text-slate-800">Aula {s.aula}</span>
-                            <span className="text-slate-600">{s.operador ?? 'Código de aula'}</span>
+                            <span className="text-slate-600">
+                                {s.operador ?? 'Código del examen'}
+                            </span>
                             <span className="font-mono text-xs text-slate-500">
                                 …{s.dispositivo}
                             </span>

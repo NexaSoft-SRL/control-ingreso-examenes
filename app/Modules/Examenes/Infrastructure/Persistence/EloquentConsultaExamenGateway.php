@@ -607,10 +607,11 @@ final class EloquentConsultaExamenGateway implements ConsultaExamenGateway
                 rendido: $rendido,
                 conIngresos: isset($conIngresos[$id]),
                 conIncidencias: isset($conIncidencias[$id]),
-                codigosDeAula: count(array_filter(
+                // El codigo es del examen: cuenta uno, no uno por aula.
+                codigosDeAula: min(1, count(array_filter(
                     $aulasDelExamen,
                     static fn (AulaDetalleData $aula): bool => $aula->usaCodigo,
-                )),
+                ))),
                 invitadosPendientes: count(array_filter(
                     $invitaciones[$id] ?? [],
                     static fn (InvitacionDeExamenData $invitacion): bool => $invitacion->estado === InvitacionDeExamenData::PENDIENTE,
@@ -886,7 +887,7 @@ final class EloquentConsultaExamenGateway implements ConsultaExamenGateway
                 'asignada.examen_id',
                 'asignada.aula_id',
                 'asignada.encargado_id',
-                'asignada.codigo_acceso',
+                DB::raw('(select examenes.codigo_acceso from examenes where examenes.id = asignada.examen_id) as codigo_acceso'),
                 'aula.nombre',
                 'aula.piso',
                 'aula.edificio_id',
