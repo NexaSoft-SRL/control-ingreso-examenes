@@ -100,6 +100,7 @@ final class AulasEdificiosTest extends TestCase
             ->assertJsonPath('data.1', [
                 'id' => $aula->id,
                 'nombre' => '624',
+                'tipo' => 'AULA',
                 'edificio_id' => $edificio->id,
                 'edificio' => 'Edificio Académico 2',
                 'piso' => '1° Piso',
@@ -108,6 +109,7 @@ final class AulasEdificiosTest extends TestCase
             ->assertJsonPath('data.2', [
                 'id' => $sinUbicar->id,
                 'nombre' => 'AULVIR',
+                'tipo' => 'AULA',
                 'edificio_id' => null,
                 'edificio' => null,
                 'piso' => null,

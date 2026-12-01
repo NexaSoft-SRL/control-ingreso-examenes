@@ -170,11 +170,11 @@ export const FORMA_EXAMEN = PropTypes.shape({
 });
 
 // Los pasos del asistente de un examen: los del registro, por su posición
-// (1 grupos, 2 aulas, 3 equipo, 4 listo), y los de después, por su nombre
+// (1 grupos, 2 aulas, 3 equipo, 4 resumen), y los de después, por su nombre
 // (habilitar, qr, bitacora, sin-conexion), que no dependen de los permisos.
 const PASO_DE_AVANCE = { grupos: 1, aulas: 2, auxiliares: 3, habilitacion: 'habilitar', qr: 'qr' };
 
-// El primer paso que falta (o «Listo», el 4, si no falta ninguno).
+// El primer paso que falta (o «Resumen», el 4, si no falta ninguno).
 export function primerPasoPendiente(examen) {
     for (const [clave, paso] of Object.entries(PASO_DE_AVANCE)) {
         if (!['ok', 'luego'].includes(examen.avance?.[clave])) return paso;

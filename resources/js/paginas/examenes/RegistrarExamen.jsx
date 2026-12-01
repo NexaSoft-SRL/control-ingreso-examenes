@@ -60,11 +60,12 @@ import rutaDelExamen from './rutaDelExamen';
 import solapamientoDe from './solapamientoDe';
 import QuienAtiende from './QuienAtiende';
 import SelectorDeTipo from './SelectorDeTipo';
+import { etiquetaDeTipo } from '../admin/NuevoAmbiente';
 import proponerAulas from './proponerAulas';
 
 const FOCO =
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
-const PASOS = ['Examen', 'Grupos', 'Aulas', 'Equipo', 'Listo'];
+const PASOS = ['Examen', 'Grupos', 'Aulas', 'Equipo', 'Resumen'];
 const ICONOS_DE_PASO = [ClipboardList, Users, DoorOpen, UserCheck, CheckCircle2];
 // Después de registrar el examen el asistente sigue con la habilitación de
 // estudiantes y los códigos QR, para quien tiene esos permisos.
@@ -153,7 +154,8 @@ function terminaA(hora, duracion) {
 }
 
 function ubicacionDe(aula, facultad) {
-    const lugar = [aula.edificio, aula.piso].filter(Boolean).join(' · ') || 'Sin edificio';
+    const tipo = aula.tipo && aula.tipo !== 'AULA' ? etiquetaDeTipo(aula.tipo) : null;
+    const lugar = [tipo, aula.edificio, aula.piso].filter(Boolean).join(' · ') || 'Sin edificio';
     return aula.facultad && aula.facultad !== facultad ? `${lugar} · ${aula.facultad}` : lugar;
 }
 

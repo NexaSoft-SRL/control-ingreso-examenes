@@ -74,7 +74,7 @@ final class EloquentConsultaAulasGateway implements ConsultaAulasGateway
         }
 
         $filas = $consulta->get([
-            'a.id', 'a.nombre', 'a.edificio_id', 'e.nombre as edificio', 'a.piso', 'f.sigla',
+            'a.id', 'a.nombre', 'a.tipo', 'a.edificio_id', 'e.nombre as edificio', 'a.piso', 'f.sigla',
         ]);
 
         $aulas = [];
@@ -83,6 +83,7 @@ final class EloquentConsultaAulasGateway implements ConsultaAulasGateway
             $aulas[] = [
                 'id' => $this->entero($fila->id),
                 'nombre' => $this->cadena($fila->nombre),
+                'tipo' => $this->cadena($fila->tipo),
                 'edificio_id' => $this->enteroONulo($fila->edificio_id),
                 'edificio' => $this->texto($fila->edificio),
                 'piso' => $this->texto($fila->piso),

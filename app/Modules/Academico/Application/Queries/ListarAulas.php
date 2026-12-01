@@ -16,7 +16,7 @@ final readonly class ListarAulas
     ) {}
 
     /**
-     * @return list<array{id: int, nombre: string, edificio_id: int|null, edificio: string|null, piso: string|null, facultad: string|null}>
+     * @return list<array{id: int, nombre: string, tipo: string, edificio_id: int|null, edificio: string|null, piso: string|null, facultad: string|null}>
      */
     public function execute(?string $claveFacultad, bool $soloUbicadas): array
     {

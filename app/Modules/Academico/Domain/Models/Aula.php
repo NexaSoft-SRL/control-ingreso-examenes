@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $nombre
+ * @property string $tipo
  * @property int|null $edificio_id
  * @property int|null $facultad_id
  * @property string|null $piso
@@ -29,6 +30,7 @@ final class Aula extends Model
      */
     protected $fillable = [
         'nombre',
+        'tipo',
         'edificio_id',
         'facultad_id',
         'piso',
