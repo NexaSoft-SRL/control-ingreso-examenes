@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import EsquemaApp from './EsquemaApp';
 import { renderConSesion, usuarioDePrueba } from '../test/apoyo';
+import { guardarAulasDeHoy } from '../sinConexion/almacen';
 
 function Donde() {
     return <p>Estoy en {useLocation().pathname}</p>;
@@ -179,5 +180,14 @@ describe('EsquemaApp', () => {
         fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0]);
         await waitFor(() => expect(screen.getByText('Estoy en /login')).toBeInTheDocument());
         expect(sesion.salir).toHaveBeenCalledTimes(1);
+    });
+
+    it('quien no tiene puerta no ve el estado sin conexión, aunque el navegador guarde aulas de otra cuenta', () => {
+        guardarAulasDeHoy([5]);
+        montar('Administrador', '/periodo');
+
+        expect(screen.queryByText('Requiere internet')).not.toBeInTheDocument();
+        expect(screen.queryByText('Funciona sin internet')).not.toBeInTheDocument();
+        window.localStorage.clear();
     });
 });

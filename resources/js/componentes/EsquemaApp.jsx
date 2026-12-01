@@ -61,7 +61,8 @@ export default function EsquemaApp({ children }) {
     const navegar = useNavigate();
     const { usuario: cuenta, salir, puede } = usarSesion();
     // Las aulas de hoy quedan guardadas en segundo plano para trabajar sin conexión.
-    const preparacion = usarPreparacion(Boolean(cuenta) && puede('punto_control'));
+    const conPuerta = Boolean(cuenta) && puede('punto_control');
+    const preparacion = usarPreparacion(conPuerta);
     const todas = vistasDe(cuenta);
     const vistas = todas.filter((v) => !v.oculta);
     const actual = vistaDeRuta(todas, location.pathname);
@@ -193,7 +194,7 @@ export default function EsquemaApp({ children }) {
                     {usuario}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                    <EstadoSinConexion preparacion={preparacion} compacto />
+                    {conPuerta && <EstadoSinConexion preparacion={preparacion} compacto />}
                     {botonClave('h-11 w-11', false)}
                     {botonSalir('h-11 w-11', false)}
                 </div>
@@ -206,7 +207,7 @@ export default function EsquemaApp({ children }) {
                     <p className="mr-auto hidden text-sm font-medium text-umss-marino lg:block">
                         Sistema Institucional de Verificación
                     </p>
-                    <EstadoSinConexion preparacion={preparacion} />
+                    {conPuerta && <EstadoSinConexion preparacion={preparacion} />}
                     {usuario}
                     <span className="h-8 w-px bg-slate-200" aria-hidden="true" />
                     {botonClave('h-10 px-3', true)}
