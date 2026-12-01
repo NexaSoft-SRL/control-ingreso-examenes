@@ -7,6 +7,7 @@ namespace Tests\Feature\Modules\Ingreso;
 use App\Modules\Academico\Domain\Models\Aula;
 use App\Modules\Examenes\Domain\Models\AccesoAula;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
@@ -140,7 +141,8 @@ final class AccesoConCodigoDeAulaTest extends TestCase
             ->assertJsonPath('message', 'Acceso movido de aula.');
         $this->comoInvitado();
         $this->getJson("/api/puerta/aulas/{$this->otra->id}")->assertOk();
-        $this->getJson("/api/puerta/aulas/{$this->aula->id}")->assertForbidden();
+        // Es un ayudante del examen: tambien puede pasar a la otra aula.
+        $this->getJson("/api/puerta/aulas/{$this->aula->id}")->assertOk();
 
         $this->comoDocente()->postJson("/api/examenes/{$examen}/accesos/{$accesoId}/cortar")->assertOk();
         $this->comoInvitado();
@@ -241,16 +243,16 @@ final class AccesoConCodigoDeAulaTest extends TestCase
         }
     }
 
-    public function test_the_access_lists_only_its_room_with_its_name_and_end(): void
+    public function test_the_access_lists_the_rooms_of_its_exam_with_its_name_and_end(): void
     {
         $this->entrarAutorizado();
 
         $this->getJson('/api/puerta/aulas')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.aula_id', $this->aula->id)
-            ->assertJsonPath('data.0.abierta', true)
-            ->assertJsonPath('data.0.examenes.0.id', $this->examen->id)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.*.aula_id', [$this->otra->id, $this->aula->id])
+            ->assertJsonPath('data.1.abierta', true)
+            ->assertJsonPath('data.1.examenes.0.id', $this->examen->id)
             ->assertJsonPath('acceso.aula_id', $this->aula->id)
             ->assertJsonPath('acceso.aula', '691A')
             ->assertJsonPath('acceso.examen_id', $this->examen->id)
@@ -281,20 +283,21 @@ final class AccesoConCodigoDeAulaTest extends TestCase
         ]);
     }
 
-    public function test_the_access_does_not_leave_its_room(): void
+    public function test_the_access_does_not_leave_its_exam(): void
     {
-        [$estudiante] = $this->habilitados(1, $this->otra);
+        $ajena = $this->aula('699Z');
+        [$estudiante] = $this->habilitados(1, $ajena);
         $this->entrarAutorizado();
 
-        $this->getJson("/api/puerta/aulas/{$this->otra->id}")
+        $this->getJson("/api/puerta/aulas/{$ajena->id}")
             ->assertForbidden()
             ->assertJsonPath('alcance', true);
 
-        $this->postJson("/api/puerta/aulas/{$this->otra->id}/verificaciones", [
+        $this->postJson("/api/puerta/aulas/{$ajena->id}/verificaciones", [
             'identificador' => $estudiante->codigo_universitario,
         ])->assertForbidden();
 
-        $this->postJson("/api/puerta/aulas/{$this->otra->id}/excepciones", [
+        $this->postJson("/api/puerta/aulas/{$ajena->id}/excepciones", [
             'tipo' => 'NO_HABILITADO',
             'motivo' => 'Insiste en ingresar',
         ])->assertForbidden();
@@ -320,11 +323,18 @@ final class AccesoConCodigoDeAulaTest extends TestCase
             ->assertJsonPath('data.por', 'Vargas Arce Sergio')
             ->assertJsonPath('data.rol', 'Código de aula');
 
+        // Otra aula del mismo examen tambien vale; una de otro examen, no.
         $this->postJson("/api/examenes/{$this->examen->id}/incidencias", [
             'aula_id' => $this->otra->id,
             'tipo' => 'OTRA',
             'detalle' => 'Ruido en el pasillo',
-        ])->assertForbidden()->assertJsonPath('alcance', true);
+        ])->assertCreated();
+
+        $this->postJson("/api/examenes/{$this->examen->id}/incidencias", [
+            'aula_id' => $this->aula('699Z')->id,
+            'tipo' => 'OTRA',
+            'detalle' => 'Ruido en el pasillo',
+        ])->assertUnprocessable();
 
         // Expulsar o registrar una situacion excepcional cambia la situacion
         // de un estudiante: eso lo hace una cuenta.
@@ -390,5 +400,70 @@ final class AccesoConCodigoDeAulaTest extends TestCase
 
         $this->getJson('/api/puerta/aulas')->assertUnauthorized();
         $this->deleteJson('/api/auth/codigo-aula')->assertNoContent();
+    }
+
+    public function test_the_helper_changes_room_by_themselves_and_it_is_logged_once(): void
+    {
+        $accesoId = $this->entrarAutorizado();
+
+        $this->getJson("/api/puerta/aulas/{$this->otra->id}")->assertOk();
+        // Volver a abrir la misma aula no repite el asiento.
+        $this->getJson("/api/puerta/aulas/{$this->otra->id}")->assertOk();
+
+        $this->getJson('/api/auth/codigo-aula')->assertOk()->assertJsonPath('acceso.aula', '617');
+        $this->assertDatabaseHas('accesos_aula', [
+            'id' => $accesoId,
+            'examen_aula_id' => DB::table('examen_aula')->where('aula_id', $this->otra->id)->value('id'),
+        ]);
+        $this->assertSame(1, DB::table('bitacora_operaciones')->where('operacion', 'acceso_aula.cambiar_aula')->count());
+        $this->assertDatabaseHas('bitacora_operaciones', [
+            'usuario_id' => null,
+            'operacion' => 'acceso_aula.cambiar_aula',
+            'registro_id' => $accesoId,
+            'descripcion' => 'Vargas Arce Sergio pasó del aula 691A al aula 617 por su cuenta.',
+        ]);
+    }
+
+    public function test_an_account_that_moves_between_rooms_of_the_exam_is_logged_with_the_time(): void
+    {
+        $auxiliar = $this->cuentaAuxiliar();
+        $this->ponerACargo($this->examen, $this->aula, $auxiliar);
+        $this->actingAs($auxiliar);
+
+        $this->getJson("/api/puerta/aulas/{$this->aula->id}")->assertOk();
+        $this->getJson("/api/puerta/aulas/{$this->aula->id}")->assertOk();
+        $this->assertSame(0, DB::table('bitacora_operaciones')->where('operacion', 'puerta.cambiar_aula')->count());
+
+        $this->travel(3)->minutes();
+        $this->getJson("/api/puerta/aulas/{$this->otra->id}")->assertOk();
+        // Seguir en la misma aula no vuelve a asentar nada.
+        $this->getJson("/api/puerta/aulas/{$this->otra->id}")->assertOk();
+
+        $this->assertSame(1, DB::table('bitacora_operaciones')->where('operacion', 'puerta.cambiar_aula')->count());
+        $this->assertDatabaseHas('bitacora_operaciones', [
+            'usuario_id' => $auxiliar->id,
+            'operacion' => 'puerta.cambiar_aula',
+            'tabla_afectada' => 'examenes',
+            'registro_id' => $this->examen->id,
+            'descripcion' => $auxiliar->name.' pasó del aula 691A al aula 617.',
+        ]);
+
+        $this->travel(3)->minutes();
+        $this->getJson("/api/puerta/aulas/{$this->aula->id}")->assertOk();
+        $this->assertSame(2, DB::table('bitacora_operaciones')->where('operacion', 'puerta.cambiar_aula')->count());
+    }
+
+    public function test_moving_between_rooms_of_different_exams_is_not_a_change_of_room(): void
+    {
+        $auxiliar = $this->cuentaAuxiliar();
+        $this->ponerACargo($this->examen, $this->aula, $auxiliar);
+        $this->actingAs($auxiliar);
+        $ajena = $this->aula('699Z');
+
+        $this->getJson("/api/puerta/aulas/{$this->aula->id}")->assertOk();
+        $this->travel(3)->minutes();
+        $this->getJson("/api/puerta/aulas/{$ajena->id}");
+
+        $this->assertSame(0, DB::table('bitacora_operaciones')->where('operacion', 'puerta.cambiar_aula')->count());
     }
 }

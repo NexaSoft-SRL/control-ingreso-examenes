@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response as RespuestaBase;
  * Guarda las rutas de la puerta. Deja pasar a una cuenta con el permiso
  * `punto_control` (o con alguno de los que la ruta indique como
  * alternativa: `puesto:seguimiento_vivo`) y a una sesion abierta con
- * codigo de aula, que solo alcanza a su aula.
+ * codigo de aula ya autorizada, que alcanza las aulas de su examen.
  *
  * Deja al operador en el atributo `operador` de la peticion.
  */
@@ -85,11 +85,19 @@ final class ExigirPuesto
 
         $aula = $request->route('aula');
 
-        if ($aula !== null && (! is_numeric($aula) || (int) $aula !== $acceso->aulaId)) {
-            return response()->json([
-                'message' => 'El código solo abre la puerta de su aula.',
-                'alcance' => true,
-            ], Response::HTTP_FORBIDDEN);
+        // El ayudante autorizado trabaja en cualquier aula de su examen: al
+        // abrir otra, queda en ella (y en la bitacora).
+        if ($aula !== null) {
+            $cambiado = is_numeric($aula) ? $this->accesos->cambiarDeAula($acceso, (int) $aula) : null;
+
+            if ($cambiado === null) {
+                return response()->json([
+                    'message' => 'El código solo abre las aulas de su examen.',
+                    'alcance' => true,
+                ], Response::HTTP_FORBIDDEN);
+            }
+
+            $acceso = $cambiado;
         }
 
         $request->attributes->set(self::ATRIBUTO, $acceso->comoOperador());

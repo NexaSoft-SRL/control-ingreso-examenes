@@ -53,6 +53,14 @@ interface PuertaGateway
     public function aulasDelDia(int $usuarioId): array;
 
     /**
+     * Las aulas de un examen de hoy, con ese examen: lo que alcanza quien
+     * entro con codigo y fue autorizado a ayudar en el examen.
+     *
+     * @return list<array{aula: AulaData, examen: ExamenData}>
+     */
+    public function aulasDelExamen(int $examenId): array;
+
+    /**
      * Los ingresos por esa aula a esos examenes, del mas reciente al mas
      * antiguo.
      *

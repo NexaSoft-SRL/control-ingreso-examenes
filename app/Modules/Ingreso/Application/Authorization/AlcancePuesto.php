@@ -11,8 +11,10 @@ use App\Modules\Ingreso\Domain\Exceptions\FueraDeAlcanceException;
 
 /**
  * El alcance, ademas del permiso: el docente del examen controla
- * cualquiera de sus aulas; quien esta a cargo o de apoyo, solo la suya y
- * solo el dia del examen; quien entro con codigo de aula, solo esa aula.
+ * cualquiera de sus aulas; quien esta a cargo o de apoyo, las del examen y
+ * solo el dia del examen; quien entro con codigo de aula (y el docente
+ * autorizo) es un ayudante del examen: igual que un auxiliar, las aulas
+ * de ese examen y ninguna otra.
  */
 final readonly class AlcancePuesto
 {
@@ -42,7 +44,13 @@ final readonly class AlcancePuesto
     public function atiendeAula(OperadorData $operador, int $aulaId, array $examenesDelDia): bool
     {
         if ($operador->usuarioId === null) {
-            return $operador->aulaId === $aulaId;
+            foreach ($examenesDelDia as $examen) {
+                if ($examen->id === $operador->examenId) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         foreach ($examenesDelDia as $examen) {
@@ -63,7 +71,8 @@ final readonly class AlcancePuesto
     public function actuaEnExamen(OperadorData $operador, ExamenData $examen, int $aulaId): bool
     {
         if ($operador->usuarioId === null) {
-            return $operador->aulaId === $aulaId;
+            // El aula del examen la comprueban quienes llaman (`examenTieneAula`).
+            return $operador->examenId === $examen->id;
         }
 
         if ($this->alcance->esDocenteDelExamen($operador->usuarioId, $examen->id)) {

@@ -8,6 +8,7 @@ use App\Modules\Administracion\Application\Contracts\BitacoraGateway;
 use App\Modules\Ingreso\Application\Contracts\AccesoAulaGateway;
 use App\Modules\Ingreso\Application\DTOs\AccesoAulaData;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -100,12 +101,59 @@ final class EloquentAccesoAulaGateway implements AccesoAulaGateway
             ->update(['ultima_actividad_en' => now()]);
     }
 
+    public function cambiarDeAula(AccesoAulaData $acceso, int $aulaId): ?AccesoAulaData
+    {
+        if ($acceso->aulaId === $aulaId) {
+            return $acceso;
+        }
+
+        $destino = DB::table('examen_aula as asignada')
+            ->join('aulas as aula', 'aula.id', '=', 'asignada.aula_id')
+            ->where('asignada.examen_id', $acceso->examenId)
+            ->where('asignada.aula_id', $aulaId)
+            ->first(['asignada.id', 'aula.nombre']);
+
+        if ($destino === null) {
+            return null;
+        }
+
+        $columnas = $this->columnas($destino);
+        $aula = $this->texto($columnas['nombre'] ?? null) ?? '';
+
+        DB::transaction(function () use ($acceso, $columnas, $aula): void {
+            DB::table('accesos_aula')->where('id', $acceso->id)->update([
+                'examen_aula_id' => $this->entero($columnas['id'] ?? null),
+            ]);
+
+            $this->bitacora->registrar(
+                null,
+                'acceso_aula.cambiar_aula',
+                'accesos_aula',
+                $acceso->id,
+                sprintf('%s pasó del aula %s al aula %s por su cuenta.', $acceso->nombre, $acceso->aula, $aula),
+                $acceso->nombre,
+            );
+        }, 3);
+
+        return new AccesoAulaData(
+            id: $acceso->id,
+            aulaId: $aulaId,
+            aula: $aula,
+            examenId: $acceso->examenId,
+            nombre: $acceso->nombre,
+            hasta: $acceso->hasta,
+            estado: $acceso->estado,
+        );
+    }
+
     public function marcarPresencia(int $aulaId, int $usuarioId): void
     {
         // Un aula que no existe la rechaza despues la puerta.
         if (! DB::table('aulas')->where('id', $aulaId)->exists()) {
             return;
         }
+
+        $this->registrarCambioDeAula($aulaId, $usuarioId);
 
         DB::table('presencias_puerta')->upsert(
             [['aula_id' => $aulaId, 'user_id' => $usuarioId, 'visto_en' => now()]],
@@ -316,6 +364,56 @@ final class EloquentAccesoAulaGateway implements AccesoAulaGateway
                 'aula.nombre as aula',
             ])
             ->selectRaw("to_char({$fin}, 'YYYY-MM-DD HH24:MI:SS') as fin");
+    }
+
+    /**
+     * Quien estaba hace poco en la puerta de otra aula del mismo examen de
+     * hoy y llega a esta (no la tenia abierta hace un momento) cambio de
+     * aula: queda en la bitacora con su nombre y la hora.
+     */
+    private function registrarCambioDeAula(int $aulaId, int $usuarioId): void
+    {
+        $reciente = now()->subSeconds(90);
+
+        $aqui = DB::table('presencias_puerta')
+            ->where('aula_id', $aulaId)
+            ->where('user_id', $usuarioId)
+            ->value('visto_en');
+
+        if (is_string($aqui) && $aqui >= $reciente->format('Y-m-d H:i:s')) {
+            return;
+        }
+
+        $anterior = DB::table('presencias_puerta as presencia')
+            ->join('examen_aula as de_antes', 'de_antes.aula_id', '=', 'presencia.aula_id')
+            ->join('examen_aula as de_ahora', function (JoinClause $union) use ($aulaId): void {
+                $union->on('de_ahora.examen_id', '=', 'de_antes.examen_id')
+                    ->where('de_ahora.aula_id', $aulaId);
+            })
+            ->join('examenes as examen', 'examen.id', '=', 'de_antes.examen_id')
+            ->join('aulas as aula', 'aula.id', '=', 'presencia.aula_id')
+            ->where('presencia.user_id', $usuarioId)
+            ->where('presencia.aula_id', '<>', $aulaId)
+            ->where('presencia.visto_en', '>=', now()->subMinutes(30)->format('Y-m-d H:i:s'))
+            ->whereDate('examen.fecha', now()->toDateString())
+            ->orderByDesc('presencia.visto_en')
+            ->first(['aula.nombre as de', 'de_antes.examen_id']);
+
+        if ($anterior === null) {
+            return;
+        }
+
+        $columnas = $this->columnas($anterior);
+        $nombre = $this->texto(DB::table('users')->where('id', $usuarioId)->value('name')) ?? '';
+        $hacia = $this->texto(DB::table('aulas')->where('id', $aulaId)->value('nombre')) ?? '';
+
+        $this->bitacora->registrar(
+            $usuarioId,
+            'puerta.cambiar_aula',
+            'examenes',
+            $this->entero($columnas['examen_id'] ?? null),
+            sprintf('%s pasó del aula %s al aula %s.', $nombre, $this->texto($columnas['de'] ?? null) ?? '', $hacia),
+        );
     }
 
     /**

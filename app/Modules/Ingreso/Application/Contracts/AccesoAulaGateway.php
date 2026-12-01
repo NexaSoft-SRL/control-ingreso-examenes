@@ -42,7 +42,16 @@ interface AccesoAulaGateway
     public function tocar(int $accesoId): void;
 
     /**
-     * Anota que una cuenta esta en la puerta de esa aula.
+     * Pasa al ayudante a otra aula de su mismo examen cuando es el quien
+     * se cambia, y lo asienta en la bitacora. Devuelve el acceso con su
+     * aula nueva, el mismo si ya estaba ahi o nulo si el aula no es del
+     * examen.
+     */
+    public function cambiarDeAula(AccesoAulaData $acceso, int $aulaId): ?AccesoAulaData;
+
+    /**
+     * Anota que una cuenta esta en la puerta de esa aula y, si venia de
+     * otra aula del mismo examen, lo asienta en la bitacora.
      */
     public function marcarPresencia(int $aulaId, int $usuarioId): void;
 

@@ -76,7 +76,7 @@ final class MapaYNormasDePuertaTest extends TestCase
         $this->assertNotContains($ajeno->id, array_column((array) $respuesta->json('data'), 'id'));
     }
 
-    public function test_an_access_with_room_code_reads_the_map_of_its_room_only(): void
+    public function test_an_access_with_room_code_reads_the_map_of_the_rooms_of_its_exam_only(): void
     {
         $this->ponerCodigoDeAula('482913');
         $otra = $this->aula('617');
@@ -96,7 +96,10 @@ final class MapaYNormasDePuertaTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.nombre', 'Edificio Académico 2');
 
-        $this->getJson($this->mapa($otra->id))
+        // Otra aula del mismo examen se lee; una de otro examen, no.
+        $this->getJson($this->mapa($otra->id))->assertOk();
+
+        $this->getJson($this->mapa($this->aula('699Z')->id))
             ->assertStatus(403)
             ->assertJsonPath('alcance', true);
 

@@ -11,7 +11,8 @@ use App\Modules\Ingreso\Application\DTOs\OperadorData;
 
 /**
  * Las aulas que el operador puede controlar hoy. Docente: las de sus
- * examenes; auxiliar: las que atiende; con codigo de aula: la suya.
+ * examenes; auxiliar: las del examen donde esta en el equipo; con codigo de
+ * aula (ya autorizado): las del examen, como un auxiliar.
  */
 final readonly class ListarAulasDelPuesto
 {
@@ -32,13 +33,11 @@ final readonly class ListarAulasDelPuesto
                 $porAula[$fila['aula']->id] ??= ['aula' => $fila['aula'], 'examenes' => []];
                 $porAula[$fila['aula']->id]['examenes'][] = $fila['examen'];
             }
-        } elseif ($operador->aulaId !== null) {
-            $aula = $this->puerta->aula($operador->aulaId);
-
-            if ($aula !== null) {
-                $porAula[$aula->id] = [
-                    'aula' => $aula,
-                    'examenes' => $this->puerta->examenesDelDia($aula->id),
+        } elseif ($operador->examenId !== null) {
+            foreach ($this->puerta->aulasDelExamen($operador->examenId) as $fila) {
+                $porAula[$fila['aula']->id] = [
+                    'aula' => $fila['aula'],
+                    'examenes' => $this->puerta->examenesDelDia($fila['aula']->id),
                 ];
             }
         }
