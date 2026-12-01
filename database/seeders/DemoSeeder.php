@@ -1062,7 +1062,7 @@ class DemoSeeder extends Seeder
         // La 624 la atiende un ayudante ocasional que entro con el codigo.
         $examenAula624 = $this->id('examen_aula', ['examen_id' => $id, 'aula_id' => $aula('624')]);
 
-        DB::table('examen_aula')->where('id', $examenAula624)->update([
+        DB::table('examenes')->where('id', $id)->update([
             'codigo_acceso' => self::CODIGO_AULA_624,
             'codigo_generado_en' => now()->subHours(3),
         ]);

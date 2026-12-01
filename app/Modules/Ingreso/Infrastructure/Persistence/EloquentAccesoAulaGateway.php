@@ -27,8 +27,11 @@ final class EloquentAccesoAulaGateway implements AccesoAulaGateway
 
     public function abrir(string $codigo, string $nombre, ?string $ip): ?AccesoAulaData
     {
+        // El codigo es del examen: el ayudante empieza en su primera aula y
+        // el docente lo pasa a la que quiera al autorizarlo.
         $fila = $this->abiertas()
-            ->where('asignada.codigo_acceso', $codigo)
+            ->where('examen.codigo_acceso', $codigo)
+            ->orderBy('asignada.id')
             ->first();
 
         if ($fila === null) {
@@ -294,7 +297,7 @@ final class EloquentAccesoAulaGateway implements AccesoAulaGateway
 
         $fila = DB::table('examen_aula as asignada')
             ->join('examenes as examen', 'examen.id', '=', 'asignada.examen_id')
-            ->where('asignada.codigo_acceso', $codigo)
+            ->where('examen.codigo_acceso', $codigo)
             ->selectRaw("to_char({$abre}, 'YYYY-MM-DD HH24:MI') as abre", [$this->minutosDeApertura()])
             ->selectRaw("to_char({$cierra}, 'YYYY-MM-DD HH24:MI') as cierra")
             ->selectRaw("{$cierra} < ?::timestamp as cerrada", [$this->ahora()])

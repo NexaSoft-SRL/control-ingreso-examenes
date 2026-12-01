@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Monitoreo;
 
-use App\Modules\Examenes\Domain\Models\ExamenAula;
+use App\Modules\Examenes\Domain\Models\Examen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -251,15 +251,14 @@ final class TableroTest extends TestCase
         $sinCodigo = $this->aula();
         $examen = $this->examen($docente, [$this->grupo($docente)], [$conCodigo, $sinCodigo]);
 
-        ExamenAula::where('examen_id', $examen->id)
-            ->where('aula_id', $conCodigo->id)
-            ->update(['codigo_acceso' => '482913', 'codigo_generado_en' => now()]);
+        Examen::whereKey($examen->id)->update(['codigo_acceso' => '482913', 'codigo_generado_en' => now()]);
 
+        // El codigo es del examen: todas sus aulas lo usan.
         $this->actingAs($this->cuentaDe($docente))
             ->getJson("/api/examenes/{$examen->id}/en-curso")
             ->assertOk()
             ->assertJsonPath('aulas.0.usa_codigo', true)
-            ->assertJsonPath('aulas.1.usa_codigo', false);
+            ->assertJsonPath('aulas.1.usa_codigo', true);
     }
 
     public function test_en_curso_counts_only_unattended_incidents_reported_by_people(): void

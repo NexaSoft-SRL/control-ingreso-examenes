@@ -11,9 +11,8 @@ use App\Modules\Examenes\Application\DTOs\CodigoAulaData;
 use App\Modules\Examenes\Domain\Exceptions\ExamenAjenoException;
 
 /**
- * El codigo de acceso vigente de un aula del examen. Consultarlo no escribe:
- * si el aula todavia no tiene, `codigo` va nulo y lo genera
- * `RegenerarCodigoDeAula`.
+ * El codigo de acceso vigente del examen. Consultarlo no escribe: si todavia
+ * no tiene, `codigo` va nulo y lo genera `RegenerarCodigoDeAula`.
  */
 final readonly class ConsultarCodigoDeAula
 {
@@ -24,11 +23,11 @@ final readonly class ConsultarCodigoDeAula
     ) {}
 
     /**
-     * Nulo si el examen no existe o el aula no es suya.
+     * Nulo si el examen no existe.
      *
      * @throws ExamenAjenoException
      */
-    public function execute(int $examenId, int $aulaId, int $usuarioId): ?CodigoAulaData
+    public function execute(int $examenId, int $usuarioId): ?CodigoAulaData
     {
         if (! $this->examenes->existe($examenId)) {
             return null;
@@ -38,6 +37,6 @@ final readonly class ConsultarCodigoDeAula
             throw new ExamenAjenoException;
         }
 
-        return $this->codigos->consultar($examenId, $aulaId);
+        return $this->codigos->consultar($examenId);
     }
 }

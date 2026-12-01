@@ -135,12 +135,12 @@ trait EscenarioDePuerta
     }
 
     /**
-     * Genera el codigo de acceso del aula del examen.
+     * Genera el codigo de acceso del examen (el aula ya no cuenta: vale para
+     * todas las del examen).
      */
     protected function ponerCodigoDeAula(string $codigo = '482913', ?Examen $examen = null, ?Aula $aula = null): void
     {
-        ExamenAula::where('examen_id', ($examen ?? $this->examen)->id)
-            ->where('aula_id', ($aula ?? $this->aula)->id)
+        Examen::whereKey(($examen ?? $this->examen)->id)
             ->update(['codigo_acceso' => $codigo, 'codigo_generado_en' => now()]);
     }
 

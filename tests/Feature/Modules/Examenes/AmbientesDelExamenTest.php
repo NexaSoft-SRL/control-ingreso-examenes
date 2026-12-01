@@ -346,14 +346,14 @@ final class AmbientesDelExamenTest extends TestCase
         $this->assertDatabaseHas('bitacora_operaciones', ['operacion' => 'examen.asignar_auxiliar', 'registro_id' => $examen->id]);
     }
 
-    public function test_keeping_a_room_keeps_its_access_code(): void
+    public function test_editing_the_rooms_keeps_the_exam_access_code(): void
     {
         $docente = $this->docente();
         $asignatura = $this->asignatura();
         $grupo = $this->grupo($docente, $asignatura);
         $aula = $this->aula();
         $examen = $this->examen($docente, [$grupo], [$aula]);
-        DB::table('examen_aula')->where('examen_id', $examen->id)->update([
+        DB::table('examenes')->where('id', $examen->id)->update([
             'codigo_acceso' => '482913',
             'codigo_generado_en' => now(),
         ]);
@@ -366,7 +366,7 @@ final class AmbientesDelExamenTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data.aulas_detalle');
 
-        $this->assertDatabaseHas('examen_aula', ['examen_id' => $examen->id, 'aula_id' => $aula->id, 'codigo_acceso' => '482913']);
+        $this->assertDatabaseHas('examenes', ['id' => $examen->id, 'codigo_acceso' => '482913']);
     }
 
     public function test_removing_a_group_drops_enablings_and_codes_of_who_is_no_longer_enrolled(): void

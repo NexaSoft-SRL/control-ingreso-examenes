@@ -318,7 +318,7 @@ final class EloquentSeguimientoGateway implements SeguimientoGateway
                 'asignada.id',
                 'asignada.aula_id',
                 'asignada.encargado_id',
-                'asignada.codigo_acceso',
+                DB::raw('(select examenes.codigo_acceso from examenes where examenes.id = asignada.examen_id) as codigo_acceso'),
                 'aula.nombre',
                 'aula.edificio_id',
                 'encargado.name as encargado',

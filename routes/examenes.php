@@ -91,13 +91,13 @@ Route::prefix('api')
             ->whereNumber('examen')
             ->name('examenes.reanudar');
 
-        Route::get('/examenes/{examen}/aulas/{aula}/codigo', [CodigoAulaController::class, 'show'])
-            ->whereNumber(['examen', 'aula'])
-            ->name('examenes.aulas.codigo.show');
+        Route::get('/examenes/{examen}/codigo', [CodigoAulaController::class, 'show'])
+            ->whereNumber('examen')
+            ->name('examenes.codigo.show');
 
-        Route::post('/examenes/{examen}/aulas/{aula}/codigo', [CodigoAulaController::class, 'regenerar'])
-            ->whereNumber(['examen', 'aula'])
-            ->name('examenes.aulas.codigo.regenerar');
+        Route::post('/examenes/{examen}/codigo', [CodigoAulaController::class, 'regenerar'])
+            ->whereNumber('examen')
+            ->name('examenes.codigo.regenerar');
 
         Route::get('/normas/plantillas', [PlantillaNormaController::class, 'index'])
             ->name('normas.plantillas.index');

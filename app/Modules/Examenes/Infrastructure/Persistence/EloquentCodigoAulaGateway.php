@@ -8,18 +8,20 @@ use App\Modules\Administracion\Application\Contracts\BitacoraGateway;
 use App\Modules\Examenes\Application\Contracts\CodigoAulaGateway;
 use App\Modules\Examenes\Application\DTOs\CodigoAulaData;
 use App\Modules\Examenes\Domain\Models\AccesoAula;
-use App\Modules\Examenes\Domain\Models\ExamenAula;
+use App\Modules\Examenes\Domain\Models\Examen;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
+/**
+ * El codigo de seis digitos del examen: con el entra, sin cuenta, quien
+ * ayuda a controlar (por ejemplo un estudiante de ultimo momento) y el docente
+ * lo autoriza. Vale para todas las aulas del examen.
+ */
 final class EloquentCodigoAulaGateway implements CodigoAulaGateway
 {
     use ConvierteFilas;
 
-    /**
-     * Zona en que se informan los instantes al cliente.
-     */
     private const INTENTOS = 20;
 
     /**
@@ -31,20 +33,17 @@ final class EloquentCodigoAulaGateway implements CodigoAulaGateway
         private readonly BitacoraGateway $bitacora,
     ) {}
 
-    public function consultar(int $examenId, int $aulaId): ?CodigoAulaData
+    public function consultar(int $examenId): ?CodigoAulaData
     {
-        $fila = DB::table('examen_aula as asignada')
-            ->join('examenes as examen', 'examen.id', '=', 'asignada.examen_id')
-            ->join('users as encargado', 'encargado.id', '=', 'asignada.encargado_id')
-            ->leftJoin('docentes as docente', 'docente.user_id', '=', 'encargado.id')
-            ->where('asignada.examen_id', $examenId)
-            ->where('asignada.aula_id', $aulaId)
+        $fila = DB::table('examenes as examen')
+            ->join('users as creador', 'creador.id', '=', 'examen.creado_por')
+            ->leftJoin('docentes as docente', 'docente.user_id', '=', 'creador.id')
+            ->where('examen.id', $examenId)
             ->first([
-                'asignada.id',
-                'asignada.codigo_acceso',
+                'examen.codigo_acceso',
                 'examen.fecha',
                 'examen.hora_inicio',
-                'encargado.name as encargado',
+                'creador.name as encargado',
                 'docente.nombre_completo as encargado_docente',
             ]);
 
@@ -53,28 +52,28 @@ final class EloquentCodigoAulaGateway implements CodigoAulaGateway
         }
 
         $columnas = $this->columnas($fila);
-        $asignada = ExamenAula::find($this->entero($columnas['id'] ?? null));
+        $examen = Examen::find($examenId);
 
         return new CodigoAulaData(
             codigo: $this->texto($columnas['codigo_acceso'] ?? null),
-            generadoEn: $asignada?->codigo_generado_en?->toIso8601String(),
+            generadoEn: $examen?->codigo_generado_en?->toIso8601String(),
             encargado: $this->texto($columnas['encargado_docente'] ?? null)
                 ?? $this->cadena($columnas['encargado'] ?? null),
             examen: $this->fecha($columnas['fecha'] ?? null).' '.$this->hora($columnas['hora_inicio'] ?? null),
         );
     }
 
-    public function generar(int $examenId, int $aulaId, int $usuarioId, bool $regenerar): ?CodigoAulaData
+    public function generar(int $examenId, int $usuarioId, bool $regenerar): ?CodigoAulaData
     {
         for ($intento = 0; $intento < self::INTENTOS; $intento++) {
             $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-            if (ExamenAula::where('codigo_acceso', $codigo)->exists()) {
+            if (Examen::where('codigo_acceso', $codigo)->exists()) {
                 continue;
             }
 
             try {
-                $encontrada = $this->guardar($examenId, $aulaId, $usuarioId, $regenerar, $codigo);
+                $encontrado = $this->guardar($examenId, $usuarioId, $regenerar, $codigo);
             } catch (QueryException $error) {
                 // Otro docente genero el mismo codigo a la vez: se prueba
                 // con otro.
@@ -85,25 +84,22 @@ final class EloquentCodigoAulaGateway implements CodigoAulaGateway
                 throw $error;
             }
 
-            return $encontrada ? $this->consultar($examenId, $aulaId) : null;
+            return $encontrado ? $this->consultar($examenId) : null;
         }
 
-        throw new RuntimeException('No se pudo generar un código de aula libre.');
+        throw new RuntimeException('No se pudo generar un código de examen libre.');
     }
 
-    private function guardar(int $examenId, int $aulaId, int $usuarioId, bool $regenerar, string $codigo): bool
+    private function guardar(int $examenId, int $usuarioId, bool $regenerar, string $codigo): bool
     {
-        return DB::transaction(function () use ($examenId, $aulaId, $usuarioId, $regenerar, $codigo): bool {
-            $asignada = ExamenAula::where('examen_id', $examenId)
-                ->where('aula_id', $aulaId)
-                ->lockForUpdate()
-                ->first();
+        return DB::transaction(function () use ($examenId, $usuarioId, $regenerar, $codigo): bool {
+            $examen = Examen::whereKey($examenId)->lockForUpdate()->first();
 
-            if (! $asignada instanceof ExamenAula) {
+            if (! $examen instanceof Examen) {
                 return false;
             }
 
-            $anterior = $asignada->codigo_acceso;
+            $anterior = $examen->codigo_acceso;
 
             // Dos consultas a la vez: la segunda se queda con el codigo que
             // genero la primera.
@@ -111,13 +107,14 @@ final class EloquentCodigoAulaGateway implements CodigoAulaGateway
                 return true;
             }
 
-            $asignada->codigo_acceso = $codigo;
-            $asignada->setAttribute('codigo_generado_en', now());
-            $asignada->save();
+            $examen->forceFill(['codigo_acceso' => $codigo, 'codigo_generado_en' => now()])->save();
 
             // El codigo anterior deja de servir: quien entro con el, sale.
             if ($anterior !== null) {
-                AccesoAula::where('examen_aula_id', $asignada->id)
+                AccesoAula::whereIn(
+                    'examen_aula_id',
+                    DB::table('examen_aula')->where('examen_id', $examenId)->select('id'),
+                )
                     ->whereIn('estado', ['PENDIENTE', 'AUTORIZADO'])
                     ->update(['estado' => 'CORTADO', 'resuelto_por' => $usuarioId, 'resuelto_en' => now()]);
             }
@@ -125,11 +122,11 @@ final class EloquentCodigoAulaGateway implements CodigoAulaGateway
             $this->bitacora->registrar(
                 $usuarioId,
                 $anterior === null ? 'codigo_aula.generar' : 'codigo_aula.regenerar',
-                'examen_aula',
-                $asignada->id,
+                'examenes',
+                $examenId,
                 $anterior === null
-                    ? 'Código de acceso del aula generado.'
-                    : 'Código de acceso del aula regenerado: el anterior deja de servir y sus accesos se cierran.',
+                    ? 'Código de acceso del examen generado.'
+                    : 'Código de acceso del examen regenerado: el anterior deja de servir y sus accesos se cierran.',
             );
 
             return true;

@@ -28,7 +28,7 @@ final class EloquentControlPuertaGateway implements ControlPuertaGateway
                 'asignada.id',
                 'asignada.aula_id',
                 'aula.nombre',
-                'asignada.codigo_acceso',
+                DB::raw('(select examenes.codigo_acceso from examenes where examenes.id = asignada.examen_id) as codigo_acceso'),
                 'asignada.encargado_id',
                 'encargado.name as encargado',
             ]);
