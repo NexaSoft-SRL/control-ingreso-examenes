@@ -200,6 +200,8 @@ final class EloquentAlertaReporteGateway implements AlertaReporteGateway
                 ->join('users as usuario', 'usuario.id', '=', 'docente.user_id')
                 ->where('eg.examen_id', $examenId)
                 ->where('usuario.is_active', true)
+                // Sin correo no hay a quien avisar: no debe frenar a los demas.
+                ->whereNotNull('usuario.email')
                 ->select(['usuario.id', 'usuario.email'])
                 ->distinct()
                 ->get();
