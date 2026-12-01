@@ -113,7 +113,22 @@ function Tablero({ examen, examenes, elegir, onFinalizado }) {
     // La hora del último ingreso registrado en el examen, no la de la lectura.
     const ultimoRegistro = cuerpo?.ultimo_ingreso
         ? `Último registro ${horaDe(cuerpo.ultimo_ingreso)}`
-        : 'Sin registros';
+        : null;
+    // Junto al título, no entre los botones: es un dato, no una acción.
+    let estadoDelIngreso = null;
+    if (cuerpo !== null) {
+        estadoDelIngreso = abierto ? (
+            <Insignia tono="primario" punto>
+                Ingreso abierto
+                {cuerpo.ultimo_ingreso && ` · ${ultimoRegistro}`}
+            </Insignia>
+        ) : (
+            <Insignia tono="neutro">
+                {diaMes(examen.fecha)}, {examen.hora}
+                {cuerpo.ultimo_ingreso && ` · ${ultimoRegistro}`}
+            </Insignia>
+        );
+    }
     const visibles = aulas.filter(filtro ? FILTROS[filtro] : () => true).sort(ORDENES[orden][1]);
     const cuenta = (clave) => aulas.filter(FILTROS[clave]).length;
 
@@ -229,18 +244,8 @@ function Tablero({ examen, examenes, elegir, onFinalizado }) {
                 titulo="Monitoreo del examen"
                 subtitulo={`${cuerpo?.examen.tipo ?? examen.tipo_texto} · ${cuerpo?.examen.asignatura ?? examen.asignatura}`}
                 sinConexion={vivo.sinConexion}
+                estado={estadoDelIngreso}
             >
-                {cuerpo !== null &&
-                    (abierto ? (
-                        <Insignia tono="primario" punto>
-                            Ingreso abierto · {ultimoRegistro}
-                        </Insignia>
-                    ) : (
-                        <Insignia tono="neutro">
-                            {diaMes(examen.fecha)}, {examen.hora}
-                            {cuerpo.ultimo_ingreso && ` · ${ultimoRegistro}`}
-                        </Insignia>
-                    ))}
                 {esHoy && aulas.length > 0 && (
                     <BotonIncidencia
                         aulas={aulas.map((a) => ({ id: a.aula_id, nombre: a.nombre }))}

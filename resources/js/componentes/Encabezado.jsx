@@ -5,8 +5,16 @@ import Insignia from './Insignia';
 
 // Encabezado de página: título, una línea de datos debajo y, a la
 // derecha, la acción principal. `volver` agrega el enlace a la pantalla
-// de la que se viene. `sinConexion` (del sondeo) pone la insignia.
-export default function Encabezado({ titulo, subtitulo, volver, sinConexion = false, children }) {
+// de la que se viene. `sinConexion` (del sondeo) pone la insignia. `estado`
+// es una insignia más junto al título (p. ej. «Ingreso abierto»).
+export default function Encabezado({
+    titulo,
+    subtitulo,
+    volver,
+    sinConexion = false,
+    estado = null,
+    children,
+}) {
     return (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="min-w-0 sm:min-w-[16rem] sm:flex-1">
@@ -20,6 +28,7 @@ export default function Encabezado({ titulo, subtitulo, volver, sinConexion = fa
                 )}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h1 className="text-xl font-bold text-umss-marino sm:text-2xl">{titulo}</h1>
+                    {estado}
                     {sinConexion && (
                         <Insignia tono="peligro" punto>
                             Sin conexión
@@ -43,5 +52,6 @@ Encabezado.propTypes = {
         texto: PropTypes.string.isRequired,
     }),
     sinConexion: PropTypes.bool,
+    estado: PropTypes.node,
     children: PropTypes.node,
 };
