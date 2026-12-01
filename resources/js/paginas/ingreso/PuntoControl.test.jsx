@@ -874,7 +874,7 @@ describe('Punto de control', () => {
         await cargada();
     });
 
-    it('con código de aula opera sin cuenta y sin cambio de aula, con el mapa de la puerta', async () => {
+    it('con código de aula opera sin cuenta, con el mapa de la puerta', async () => {
         veredicto = VEREDICTOS.otra_aula;
         rutas['GET /puerta/aulas'] = {
             data: [AULAS[0]],
@@ -924,6 +924,36 @@ describe('Punto de control', () => {
         );
         await screen.findByText('Incidencia registrada');
         expect(api.post).toHaveBeenCalledWith('/examenes/8/incidencias', expect.anything());
+    });
+
+    it('con código de aula autorizado puede cambiar de aula del examen y abre en la suya', async () => {
+        rutas['GET /puerta/aulas'] = {
+            data: [AULAS[0], AULAS[1]],
+            hoy: '2026-10-12',
+            acceso: { aula_id: 68, aula: '617', examen_id: 1, nombre: 'Rojas Vargas Andrea' },
+        };
+        rutas['GET /puerta/aulas/68'] = ({ params }) => ({
+            ...puerta(ingresos, params),
+            aula: { id: 68, nombre: '617', ubicacion: 'Aula 617-617C' },
+        });
+        simularApi(api, rutas);
+        const acceso = {
+            aula_id: 68,
+            aula: '617',
+            examen_id: 1,
+            nombre: 'Rojas Vargas Andrea',
+            hasta: null,
+        };
+        renderConSesion(
+            <AccesoAulaContexto.Provider value={acceso}>
+                <PuntoControl />
+            </AccesoAulaContexto.Provider>,
+            { usuario: null, ruta: '/acceso-aula' }
+        );
+
+        // Sin `?aula=` abre en su aula, no en la primera de la lista.
+        expect(await screen.findByText('Aula 617')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Cambiar' })).toBeVisible();
     });
 
     it('sin examen que le corresponda, el veredicto dice «No inscrito»', async () => {

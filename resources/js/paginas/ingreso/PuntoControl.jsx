@@ -824,7 +824,11 @@ export default function PuntoControl() {
     const sinRed = Boolean(error) && !error.response;
     const aulas = (datos ?? (sinRed ? aulasPreparadas() : [])).filter((a) => a.abierta);
     const pedida = Number(parametros.get('aula')) || null;
-    const aula = aulas.find((a) => a.aula_id === pedida) ?? aulas[0] ?? null;
+    // El ayudante con código abre en el aula donde está ahora; ir a otra del
+    // examen lo pasa a ella (y queda asentado).
+    const accesoActual = usarAccesoAula();
+    const suya = accesoActual ? aulas.find((a) => a.aula_id === accesoActual.aula_id) : null;
+    const aula = aulas.find((a) => a.aula_id === pedida) ?? suya ?? aulas[0] ?? null;
 
     const elegirAula = (id) =>
         setParametros((previos) => {

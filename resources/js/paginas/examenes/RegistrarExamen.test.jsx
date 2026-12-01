@@ -1772,7 +1772,7 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         montar('/examenes/nuevo?examen=4');
         await screen.findByText(/Registrado por/);
         const llave = screen.getByRole('button', { name: 'Código de acceso del aula 691B' });
-        expect(llave).toHaveClass('text-slate-600');
+        expect(llave).toHaveClass('text-slate-700');
 
         fireEvent.click(llave);
         const dialogo = await screen.findByRole('dialog', { name: 'Código de acceso · Aula 691B' });
@@ -1788,7 +1788,7 @@ describe('RegistrarExamen · código de acceso del aula', () => {
         ).not.toBeInTheDocument();
         expect(api.post).not.toHaveBeenCalled();
         // Sin código la llave sigue sin color.
-        expect(llave).toHaveClass('text-slate-600');
+        expect(llave).toHaveClass('text-slate-700');
 
         fireEvent.click(within(dialogo).getByRole('button', { name: /Generar/ }));
 
